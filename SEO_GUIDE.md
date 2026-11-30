@@ -1,0 +1,11 @@
+# NEWS SEO and search console guide
+
+`npm run publish -- seo` checks unique page titles and descriptions, canonical URLs, JSON-LD parsing, one main heading per page, the sitemap and image alternative text. `npm run publish -- links` checks local links and fragments. `npm run build` regenerates the sitemap from approved records, not from a fixed publication count. The preferred indexing URL for each publication is `publications/<id>/`. `gospel.html` stays live for visitors and declares `publications/message-002/` as canonical; it is omitted from the sitemap. Do not remove legacy links.
+
+The site is a GitHub Pages **project site** under `/news-ministry/`, not a domain root. Use the URL-prefix property `https://nisongmonyimba.github.io/news-ministry/` in Google Search Console and Bing Webmaster Tools. A domain property for `github.io` cannot be verified through this repository. Pages does not give this project control over root-level `robots.txt`, HTTP response headers, or DNS records for `github.io`.
+
+For manual verification, obtain a real HTML meta verification token from each search engine account. Put only the token value into `content/search-verification.json` under `google` or `bing`, run `npm run build`, review the resulting meta tag, commit and deploy it, then click Verify in the account. Blank values emit no verification tag. Do not insert sample tokens. These tokens are intentionally public after deployment, so never put an API credential in that file.
+
+After deployment, submit `https://nisongmonyimba.github.io/news-ministry/sitemap.xml` in each verified property. Use URL Inspection for the home page, collections and permanent editions. Check canonical selection, crawl status and indexing diagnostics in the account. Indexing is a search engine decision. No software change or sitemap submission guarantees inclusion or a rich result. Do not use automatic indexing requests.
+
+JSON-LD uses Organization, WebSite, CollectionPage, ItemList, BreadcrumbList, Article, MusicComposition and AudioObject where supported by actual content. VideoObject appears only for an approved public video. There are no invented authors, dates, ratings or durations. Valid Schema.org syntax is separate from Google's rich-result eligibility. A page can contain valid schema and have no eligible rich-result feature.

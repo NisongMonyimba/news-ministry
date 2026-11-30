@@ -1,5 +1,7 @@
 # NEWS publishing guide
 
+For distribution checks, feeds, social artwork and private caption packages, see [DISTRIBUTION_GUIDE.md](DISTRIBUTION_GUIDE.md). New approved publications should run `npm run publish -- artwork` before `npm run build` so their Open Graph image can use the generated landscape PNG. The artwork command needs Pillow locally; the website and build do not.
+
 This repository publishes static pages on GitHub Pages. Local commands never push or deploy. Ministry reviewers approve each source and a pull request before new material appears online.
 
 ## Publication files and fields

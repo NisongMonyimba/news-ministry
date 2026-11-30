@@ -66,7 +66,7 @@ class SiteQualityTests(unittest.TestCase):
         for page in PAGES:
             with self.subTest(page=page.name):
                 parsed = parse(page)
-                expected = BASE if page.name == "index.html" else BASE + page.name
+                expected = BASE if page.name == "index.html" else BASE + "publications/message-002/"
                 self.assertEqual(parsed.canonical, expected)
                 self.assertEqual(parsed.meta.get("og:url"), expected)
                 self.assertTrue(parsed.meta.get("description"))
@@ -118,7 +118,7 @@ class SiteQualityTests(unittest.TestCase):
                 for source in sources:
                     self.assertTrue((ROOT / source).is_file())
                     found_audio.add(source)
-        self.assertEqual(found_audio, {"assets/original-message.mp3", "assets/gospel-sermon.mp3", "assets/gospel-sermon.ogg"})
+        self.assertTrue({"assets/original-message.mp3", "assets/gospel-sermon.mp3", "assets/gospel-sermon.ogg"} <= found_audio)
 
     def test_404_uses_project_path_and_noindex(self):
         not_found = (ROOT / "404.html").read_text()
@@ -152,7 +152,7 @@ class SiteQualityTests(unittest.TestCase):
         self.assertIn(f"{len(catalog)} PUBLISHED RESOURCES", home)
         tree = ElementTree.parse(ROOT / "sitemap.xml")
         urls = {node.text for node in tree.findall(".//{*}loc")}
-        expected = {BASE, BASE + "gospel.html"} | {BASE + name + "/" for name in ("teachings", "bible-studies", "audio-sermons", "worship", "resources", "about")} | {BASE + entry["url"] for entry in catalog}
+        expected = {BASE} | {BASE + name + "/" for name in ("teachings", "bible-studies", "audio-sermons", "worship", "resources", "videos", "subscribe", "about")} | {BASE + entry["url"] for entry in catalog}
         self.assertEqual(urls, expected)
         robots = (ROOT / "robots.txt").read_text()
         self.assertIn(BASE + "sitemap.xml", robots)

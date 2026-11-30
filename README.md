@@ -12,9 +12,13 @@ Static ministry publishing website for GitHub Pages. No backend or paid hosting 
 - `styles.css`, `script.js`: responsive layout and interactions.
 - `tools/build.mjs`: generates pages, cards, collection pages, search index, and sitemap from approved publication records.
 - `tools/publish.mjs`: local draft, validation, media, readiness, preview, and build commands.
+- `feeds/`: generated RSS and Atom feeds for all resources and four collections.
+- `subscribe/`: public feed reader guide and subscription links.
+- `social-art/`: generated PNG artwork for approved publications.
+- `content/analytics.json`: optional aggregate analytics, disabled by default.
 - `tests/`: standard-library checks for links, assets, metadata, content preservation, and project paths.
 
-Run `npm run build` after approving publication metadata, then `npm test`. No package installation is needed. See [PUBLISHING_GUIDE.md](PUBLISHING_GUIDE.md) for exact commands and private staging, [GENERATED_FILE_VERIFICATION.md](GENERATED_FILE_VERIFICATION.md) for the output audit, and [SESSION_03_REPORT.md](SESSION_03_REPORT.md) for the design and implementation record.
+Run `npm run build` after approving publication metadata, then `npm test`. No package installation is needed for the build or website. See [PUBLISHING_GUIDE.md](PUBLISHING_GUIDE.md) for publishing, [DISTRIBUTION_GUIDE.md](DISTRIBUTION_GUIDE.md) for feeds and packages, [SEO_GUIDE.md](SEO_GUIDE.md) for search console setup, [PODCAST_GUIDE.md](PODCAST_GUIDE.md) for podcast readiness, [SOCIAL_MEDIA_GUIDE.md](SOCIAL_MEDIA_GUIDE.md) for sharing artwork, [ANALYTICS_GUIDE.md](ANALYTICS_GUIDE.md) for optional measurement, and [SESSION_04_REPORT.md](SESSION_04_REPORT.md) for this implementation record.
 
 GitHub Pages source: main branch, root directory. The canonical URLs target `NisongMonyimba/news-ministry`. See [AUDIT.md](AUDIT.md) for the production-readiness baseline.
 

@@ -111,6 +111,10 @@ export function validate(records, { publicBuild = false } = {}) {
       }
     }
     for (const field of ['categories', 'topics', 'related', 'additionalScriptures']) if (p[field] !== undefined && (!Array.isArray(p[field]) || p[field].some(v => typeof v !== 'string' || !v.trim()))) throw new Error(`${id}: invalid ${field}`);
+    if (p.scriptureQuote) {
+      const q = p.scriptureQuote;
+      if (q.approved !== true || !q.text || !q.reference || ![p.primaryScripture, ...(p.additionalScriptures || [])].includes(q.reference) || !['writtenMessage', 'essay', 'lyrics', 'transcription'].some(field => p[field] && readFileSync(resourcePath(p[field], field, id, { publicBuild: true }), 'utf8').includes(q.text))) throw new Error(`${id}: Scripture graphic requires an approved exact quotation in public source and a listed reference`);
+    }
     for (const [field, allowed] of Object.entries(types)) {
       const value = field === 'artwork' || field === 'thumbnail' ? p[field]?.path : p[field];
       if (value == null) continue;
@@ -118,9 +122,14 @@ export function validate(records, { publicBuild = false } = {}) {
     }
     for (const field of ['artwork', 'thumbnail']) if (p[field] && (!p[field].alt || !Number.isInteger(p[field].width) || !Number.isInteger(p[field].height) || p[field].width < 1 || p[field].height < 1)) throw new Error(`${id}: invalid ${field} dimensions or alternative text`);
     if (p.youtube && !/^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/.test(p.youtube) && !/^https:\/\/youtu\.be\/[A-Za-z0-9_-]{11}$/.test(p.youtube)) throw new Error(`${id}: invalid YouTube URL`);
-    for (const field of ['recordedAt', 'publishedAt']) if (p[field] !== undefined && (!/^\d{4}-\d{2}-\d{2}$/.test(p[field]) || Number.isNaN(Date.parse(p[field])) || new Date(p[field]).toISOString().slice(0, 10) !== p[field])) throw new Error(`${id}: invalid ${field}`);
+    if (p.youtube && (p.videoVerified !== true || !p.videoDescription || !p.thumbnail)) throw new Error(`${id}: public video needs verified URL, approved description and thumbnail`);
+    if (p.videoDuration && !/^P(?:T(?=\d)(?:(?:\d+H)?(?:\d+M)?(?:\d+S)?))$/.test(p.videoDuration)) throw new Error(`${id}: invalid ISO 8601 video duration`);
+    if (p.audioDuration && !/^\d{1,3}:\d{2}:\d{2}$/.test(p.audioDuration)) throw new Error(`${id}: invalid audio duration`);
+    if (p.explicit !== undefined && typeof p.explicit !== 'boolean') throw new Error(`${id}: explicit classification must be boolean`);
+    for (const field of ['recordedAt', 'publishedAt', 'videoPublishedAt']) if (p[field] !== undefined && (!/^\d{4}-\d{2}-\d{2}$/.test(p[field]) || Number.isNaN(Date.parse(p[field])) || new Date(p[field]).toISOString().slice(0, 10) !== p[field])) throw new Error(`${id}: invalid ${field}`);
+    if (p.publishedAtInstant !== undefined && (!p.publishedAt || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(p.publishedAtInstant) || Number.isNaN(Date.parse(p.publishedAtInstant)) || p.publishedAtInstant.slice(0, 10) !== p.publishedAt)) throw new Error(`${id}: invalid publishedAtInstant`);
     if (/—|&mdash;|&#(?:8212|x2014);/i.test(JSON.stringify(p))) throw new Error(`${id}: em dash in metadata`);
-    if (p.status === 'published' && ![p.writtenMessage, p.essay, p.lyrics, p.transcription].some(Boolean)) throw new Error(`${id}: no approved public content`);
+    if (p.status === 'published' && ![p.writtenMessage, p.essay, p.lyrics, p.transcription, p.youtube].some(Boolean)) throw new Error(`${id}: no approved public content`);
   }
   for (const p of records) for (const id of p.related || []) if (!ids.has(id) || id === p.id || records.find(x => x.id === id)?.status !== 'published') throw new Error(`${p.id}: invalid related publication ${id}`);
   return records;

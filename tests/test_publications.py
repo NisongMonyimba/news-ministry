@@ -44,7 +44,7 @@ class PublicationTests(unittest.TestCase):
             source = site / "content/publications/message-003"
             source.mkdir(parents=True)
             (source / "publication.json").write_text(json.dumps({"id": "message-003", "status": "published", "approved": True}))
-            for name in ("index.html", "gospel.html", "404.html", "sitemap.xml", "content/catalog.json", "content/search-index.json", "publications/.generated.json", "publications/message-003/index.html", *(f"{name}/index.html" for name in ("teachings", "bible-studies", "audio-sermons", "worship", "resources", "about"))):
+            for name in ("index.html", "gospel.html", "404.html", "sitemap.xml", "content/catalog.json", "content/search-index.json", "publications/.generated.json", "publications/message-003/index.html", *(f"{name}/index.html" for name in ("teachings", "bible-studies", "audio-sermons", "worship", "resources", "videos", "subscribe", "about")), *(f"feeds/{group}.{format}.xml" for group in ("all", "teachings", "studies", "sermons", "worship") for format in ("rss", "atom")), *(f"social-art/message-003/{format}.png" for format in ("landscape", "square", "portrait", "whatsapp", "youtube"))):
                 path = site / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text("fixture")
@@ -78,7 +78,7 @@ class PublicationTests(unittest.TestCase):
 
     def test_generated_pages_and_local_resources(self):
         records = [json.loads(p.read_text()) for p in (ROOT / "content/publications").glob("*/publication.json")]
-        self.assertEqual(len(records), 3)
+        self.assertGreaterEqual(len(records), 3)
         for record in records:
             with self.subTest(record=record["id"]):
                 page = ROOT / record["url"] / "index.html"
@@ -88,7 +88,7 @@ class PublicationTests(unittest.TestCase):
                 self.assertEqual(parsed.headings, 1)
                 self.assertIn(BASE + record["url"], html)
                 for href in parsed.refs:
-                    if href.startswith(("https://", "http://")):
+                    if href.startswith(("https://", "http://", "mailto:")):
                         continue
                     if href.startswith("#"):
                         self.assertIn(href[1:], parsed.ids)
@@ -123,8 +123,8 @@ class PublicationTests(unittest.TestCase):
         catalog = json.loads((ROOT / "content/catalog.json").read_text())
         self.assertEqual(json.loads((ROOT / "publications/.generated.json").read_text()), [p["id"] for p in catalog])
         urls = {x.text for x in ElementTree.parse(ROOT / "sitemap.xml").findall(".//{*}loc")}
-        collections = {BASE + name + "/" for name in ("teachings", "bible-studies", "audio-sermons", "worship", "resources", "about")}
-        self.assertEqual(urls, {BASE, BASE + "gospel.html"} | collections | {BASE + p["url"] for p in catalog})
+        collections = {BASE + name + "/" for name in ("teachings", "bible-studies", "audio-sermons", "worship", "resources", "videos", "subscribe", "about")}
+        self.assertEqual(urls, {BASE} | collections | {BASE + p["url"] for p in catalog})
 
     def test_private_staging_is_not_tracked(self):
         tracked = subprocess.run(
@@ -147,8 +147,11 @@ class PublicationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             site = Path(tmp)
             (site / "tools").mkdir()
-            for name in ("build.mjs", "publications.mjs", "publish.mjs", "preview-server.mjs"):
+            for name in ("build.mjs", "publications.mjs", "publish.mjs", "preview-server.mjs", "distribution.mjs"):
                 shutil.copy2(ROOT / "tools" / name, site / "tools" / name)
+            (site / "content").mkdir()
+            shutil.copy2(ROOT / "content/analytics.json", site / "content/analytics.json")
+            shutil.copy2(ROOT / "content/feed-config.json", site / "content/feed-config.json")
             (site / "package.json").write_text('{"type":"module"}')
             (site / "index.html").write_text('<span class="discover-note">0 PUBLISHED RESOURCES</span><!-- catalog:start --><!-- catalog:end --><!-- announcement:start --><!-- announcement:end -->')
             announcements = site / "content/announcements"

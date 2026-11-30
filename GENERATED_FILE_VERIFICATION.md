@@ -1,6 +1,6 @@
 # Generated file verification
 
-`npm run build` generates `index.html`, `gospel.html`, `404.html`, `sitemap.xml`, `content/catalog.json`, `content/search-index.json`, `publications/.generated.json`, each approved `publications/<id>/index.html`, and each collection `index.html` under `teachings/`, `bible-studies/`, `audio-sermons/`, `worship/`, `resources/`, and `about/`.
+`npm run build` generates `index.html`, `gospel.html`, `404.html`, `sitemap.xml`, `content/catalog.json`, `content/search-index.json`, `publications/.generated.json`, each approved `publications/<id>/index.html`, each collection page under `teachings/`, `bible-studies/`, `audio-sermons/`, `worship/`, `resources/`, `videos/`, `subscribe/`, and `about/`, plus five RSS and five Atom feeds under `feeds/`. A podcast feed is generated only after directory readiness passes. `npm run publish -- artwork` generates checked-in social PNGs for each approved publication. The audit checks all these public artifacts.
 
 The build takes approved publication metadata and the locked text files as input. It does not read `.news-private/` in a public build. It rejects unpublished records placed in `content/publications/` and private references inside public metadata or article HTML.
 

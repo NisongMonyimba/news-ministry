@@ -8,6 +8,7 @@
   "action": "Read and listen",
   "status": "published",
   "approved": true,
+  "featured": true,
   "url": "publications/message-001/",
   "categories": ["Christian message"],
   "topics": ["Scripture", "revelation"],
