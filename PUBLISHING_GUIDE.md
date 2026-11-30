@@ -59,6 +59,16 @@ Preview serves `http://127.0.0.1:8000/news-ministry/preview/message-003/` on the
 
 Public publication text must be within its own `content/publications/<id>/` directory. Public media must be in `assets/`. The build checks resolved paths and rejects private references in metadata and HTML, including links to private files. Draft previews may read text and media from `.news-private/` or `content/drafts/` for the selected draft. The GitHub Actions check rebuilds and verifies the exact generated publication pages, catalog, sitemap, tracked state, and private file exclusions.
 
+## Collection and search output
+
+The build derives the Teachings, Bible Studies, Audio Sermons, Worship, and Resources collections from `status: "published"` records with `approved: true`. About NEWS is a permanent ministry page with links to the approved catalog. A publication may belong to more than one collection when its metadata and available media justify it. For example, a Bible study with an original sermon recording appears in Bible Studies and Audio Sermons. No source file or media file is copied.
+
+`content/search-index.json` contains published metadata and searchable plain text extracted from approved `writtenMessage`, `essay`, `lyrics`, and `transcription` files. It is public. Never put private details into an approved source file. Titles, publication numbers, Scripture references, topics, categories, summaries, and publication types are searchable. The library filters for resource type, Scripture book, topic, category, and available audio, PDF, or video. An availability choice appears only when published metadata contains it. Query parameters preserve search and filter selections for sharing.
+
+The preview server accepts requests only on `127.0.0.1` with a matching `Host` header and port. A different host receives HTTP 400. Preview also serves the published collection and search output, but never adds draft text to public output. Its selected draft media remains available only through the private local preview.
+
+After `npm run publish -- build`, run `npm test` and inspect `git status --short`. After committing, run `python3 tools/verify-generated.py` to check that every generated artifact is tracked and byte-for-byte identical to the build. See [GENERATED_FILE_VERIFICATION.md](GENERATED_FILE_VERIFICATION.md).
+
 ## Preparing resources
 
 - **Sermons:** Preserve the original recording. Add `transcription` only for a checked verbatim text. Put a separately approved edited message in `writtenMessage` and explain the distinction in `sourceNote`.

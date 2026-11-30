@@ -123,11 +123,15 @@ class SiteQualityTests(unittest.TestCase):
     def test_404_uses_project_path_and_noindex(self):
         not_found = (ROOT / "404.html").read_text()
         self.assertIn('name="robots" content="noindex"', not_found)
+        self.assertIn('class="news-header"', not_found)
+        self.assertIn('aria-controls="news-mobile-menu"', not_found)
         self.assertIn('href="/news-ministry/"', not_found)
         for path in re.findall(r'(?:href|src)="(/news-ministry/[^"]+)"', not_found):
             local = ROOT / path.removeprefix("/news-ministry/")
             if path == "/news-ministry/":
                 local = ROOT / "index.html"
+            elif path.endswith("/"):
+                local /= "index.html"
             self.assertTrue(local.is_file(), path)
 
     def test_publication_assets_have_expected_file_signatures(self):
@@ -148,7 +152,7 @@ class SiteQualityTests(unittest.TestCase):
         self.assertIn(f"{len(catalog)} PUBLISHED RESOURCES", home)
         tree = ElementTree.parse(ROOT / "sitemap.xml")
         urls = {node.text for node in tree.findall(".//{*}loc")}
-        expected = {BASE, BASE + "gospel.html"} | {BASE + entry["url"] for entry in catalog}
+        expected = {BASE, BASE + "gospel.html"} | {BASE + name + "/" for name in ("teachings", "bible-studies", "audio-sermons", "worship", "resources", "about")} | {BASE + entry["url"] for entry in catalog}
         self.assertEqual(urls, expected)
         robots = (ROOT / "robots.txt").read_text()
         self.assertIn(BASE + "sitemap.xml", robots)
@@ -181,16 +185,15 @@ class SiteQualityTests(unittest.TestCase):
                 self.parts.append(data)
 
         expected = {
-            "index.html": "5d5312642a208eeb2e73e2d5ba97c58e250beb36b9eed58a7d7d2c4671e87be7",
+            "content/publications/message-001/written.html": "5d5312642a208eeb2e73e2d5ba97c58e250beb36b9eed58a7d7d2c4671e87be7",
             "gospel.html": "95ecb1176ad2b55c250196496113d12cbbc19b77f37c358183f695c064616894",
         }
         for name, digest in expected.items():
             with self.subTest(page=name):
                 source = (ROOT / name).read_text()
-                article = re.search(r'<article\b[^>]*class="[^"]*\bsermon\b[^"]*"[^>]*>(.*?)</article>', source, re.S)
-                self.assertIsNotNone(article)
+                article = re.search(r'<article\b[^>]*class="[^"]*\bsermon\b[^"]*"[^>]*>(.*?)</article>', source, re.S) if name == "gospel.html" else None
                 parser = TextOnly()
-                parser.feed(article.group(1).split('<div class="sermon-tools"')[0])
+                parser.feed(article.group(1).split('<div class="sermon-tools"')[0] if article else source)
                 normalized = " ".join(" ".join(parser.parts).split())
                 self.assertEqual(hashlib.sha256(normalized.encode()).hexdigest(), digest)
         self.assertEqual(

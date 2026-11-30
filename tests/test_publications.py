@@ -44,7 +44,7 @@ class PublicationTests(unittest.TestCase):
             source = site / "content/publications/message-003"
             source.mkdir(parents=True)
             (source / "publication.json").write_text(json.dumps({"id": "message-003", "status": "published", "approved": True}))
-            for name in ("index.html", "sitemap.xml", "content/catalog.json", "publications/.generated.json", "publications/message-003/index.html"):
+            for name in ("index.html", "gospel.html", "404.html", "sitemap.xml", "content/catalog.json", "content/search-index.json", "publications/.generated.json", "publications/message-003/index.html", *(f"{name}/index.html" for name in ("teachings", "bible-studies", "audio-sermons", "worship", "resources", "about"))):
                 path = site / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text("fixture")
@@ -66,6 +66,10 @@ class PublicationTests(unittest.TestCase):
             extra.write_text("extra")
             self.assertIn("Unexpected", audit().stderr)
             extra.unlink()
+            extra_collection = site / "resources/rogue.txt"
+            extra_collection.write_text("unexpected")
+            self.assertIn("Unexpected", audit().stderr)
+            extra_collection.unlink()
             (site / ".news-private").mkdir()
             secret = site / ".news-private/secret.txt"
             secret.write_text("private")
@@ -119,7 +123,8 @@ class PublicationTests(unittest.TestCase):
         catalog = json.loads((ROOT / "content/catalog.json").read_text())
         self.assertEqual(json.loads((ROOT / "publications/.generated.json").read_text()), [p["id"] for p in catalog])
         urls = {x.text for x in ElementTree.parse(ROOT / "sitemap.xml").findall(".//{*}loc")}
-        self.assertEqual(urls, {BASE, BASE + "gospel.html"} | {BASE + p["url"] for p in catalog})
+        collections = {BASE + name + "/" for name in ("teachings", "bible-studies", "audio-sermons", "worship", "resources", "about")}
+        self.assertEqual(urls, {BASE, BASE + "gospel.html"} | collections | {BASE + p["url"] for p in catalog})
 
     def test_private_staging_is_not_tracked(self):
         tracked = subprocess.run(
@@ -174,6 +179,9 @@ class PublicationTests(unittest.TestCase):
                 return subprocess.run(["node", "tools/build.mjs"], cwd=site, capture_output=True, text=True)
             self.assertEqual(build().returncode, 0)
             self.assertFalse((site / "publications/message-004").exists())
+            public_index = (site / "content/search-index.json").read_text()
+            self.assertIn("message-003", public_index)
+            self.assertNotIn("message-004", public_index)
             (private / "secret.html").write_text("<p>Private fixture.</p>")
             (private / "secret.mp3").write_bytes(b"ID3fixture")
             (site / "content/drafts").mkdir()
@@ -227,6 +235,10 @@ class PublicationTests(unittest.TestCase):
                     except urllib.error.HTTPError as error:
                         return error.code
                 self.assertEqual(status("/news-ministry/.news-private/secret.mp3"), 200)
+                hostile = urllib.request.Request(f"http://127.0.0.1:{port}/news-ministry/preview/message-004/", headers={"Host": f"evil.example:{port}"})
+                with self.assertRaises(urllib.error.HTTPError) as denied:
+                    urllib.request.urlopen(hostile, timeout=2)
+                self.assertEqual(denied.exception.code, 400)
                 for path in ("/.git/config", "/news-ministry/.git/config", "/news-ministry/.news-private/secret.html", "/news-ministry/content/drafts/secret.html", "/news-ministry/preview/message-005/", "/news-ministry/tools/build.mjs"):
                     self.assertEqual(status(path), 404, path)
             finally:
