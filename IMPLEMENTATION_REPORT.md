@@ -27,6 +27,10 @@ Started from clean `main` at merge commit `45607e5cb8086cbea097b6a4f192551985e56
 
 GitHub Actions results are recorded in the pull request review. This branch is for review and is not merged.
 
+## Session 03 continuation
+
+Session 03 extends the approved publication engine with permanent collections, public text search, combinable metadata filters, shared navigation, and a reusable resource card design. The public build remains deterministic and retains the original publication source files, media, and legacy URLs. See [SESSION_03_REPORT.md](SESSION_03_REPORT.md) for the design choices, browser verification, and limitations.
+
 ## Session 02 hardening
 
 - Restricted public publication text to its own source directory and media to `assets/`, with resolved path and symbolic link checks. Metadata and HTML references to private locations fail the public build.

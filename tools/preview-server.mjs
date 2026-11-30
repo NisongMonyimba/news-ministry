@@ -10,7 +10,7 @@ const selected = records.find(p => p.id === id);
 if (!selected) throw new Error(`Publication not found: ${id}`);
 const prefix = '/news-ministry/';
 const port = Number(process.env.NEWS_PREVIEW_PORT || 8000);
-const allowed = new Set(['index.html', 'gospel.html', '404.html', 'styles.css', 'script.js', 'robots.txt', 'sitemap.xml', 'content/catalog.json', `preview/${id}/index.html`]);
+const allowed = new Set(['index.html', 'gospel.html', '404.html', 'styles.css', 'script.js', 'library-filter.mjs', 'robots.txt', 'sitemap.xml', 'content/catalog.json', 'content/search-index.json', 'teachings/index.html', 'bible-studies/index.html', 'audio-sermons/index.html', 'worship/index.html', 'resources/index.html', 'about/index.html', `preview/${id}/index.html`]);
 const selectedMedia = new Set();
 let trackedAssets = '';
 try { trackedAssets = execFileSync('git', ['ls-files', 'assets'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch { /* Standalone preview fixtures may not be Git repositories. */ }
@@ -24,8 +24,9 @@ for (const field of ['artwork', 'thumbnail', 'audio', 'worshipAudio', 'pdf', 'in
     selectedMedia.add(path);
   }
 }
-const mime = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript', json: 'application/json', xml: 'application/xml', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', mp3: 'audio/mpeg', ogg: 'audio/ogg', pdf: 'application/pdf', m4a: 'audio/mp4', wav: 'audio/wav' };
+const mime = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript', mjs: 'text/javascript', json: 'application/json', xml: 'application/xml', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', mp3: 'audio/mpeg', ogg: 'audio/ogg', pdf: 'application/pdf', m4a: 'audio/mp4', wav: 'audio/wav' };
 createServer((request, response) => {
+  if (request.headers.host !== `127.0.0.1:${port}`) { response.writeHead(400, { 'Cache-Control': 'no-store' }).end(); return; }
   if (!['GET', 'HEAD'].includes(request.method)) { response.writeHead(405).end(); return; }
   let path;
   try {

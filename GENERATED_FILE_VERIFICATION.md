@@ -1,0 +1,15 @@
+# Generated file verification
+
+`npm run build` generates `index.html`, `gospel.html`, `404.html`, `sitemap.xml`, `content/catalog.json`, `content/search-index.json`, `publications/.generated.json`, each approved `publications/<id>/index.html`, and each collection `index.html` under `teachings/`, `bible-studies/`, `audio-sermons/`, `worship/`, `resources/`, and `about/`.
+
+The build takes approved publication metadata and the locked text files as input. It does not read `.news-private/` in a public build. It rejects unpublished records placed in `content/publications/` and private references inside public metadata or article HTML.
+
+After building and committing, run:
+
+```sh
+npm run build
+npm test
+python3 tools/verify-generated.py
+```
+
+The verifier checks the exact generated file set, including unexpected tracked or untracked files in every generated directory. It also checks that generated files are tracked, match the commit, and contain no tracked private staging paths. GitHub Actions performs the same commands on each pull request. During local editing, the verifier will report expected differences until the branch commit exists.
