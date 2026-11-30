@@ -3,6 +3,11 @@ import json
 import shutil
 import subprocess
 import tempfile
+import os
+import socket
+import time
+import urllib.error
+import urllib.request
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
@@ -31,6 +36,42 @@ class Resources(HTMLParser):
 
 
 class PublicationTests(unittest.TestCase):
+    def test_generated_file_audit_detects_drift_and_private_tracking(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            site = Path(tmp)
+            (site / "tools").mkdir()
+            shutil.copy2(ROOT / "tools/verify-generated.py", site / "tools/verify-generated.py")
+            source = site / "content/publications/message-003"
+            source.mkdir(parents=True)
+            (source / "publication.json").write_text(json.dumps({"id": "message-003", "status": "published", "approved": True}))
+            for name in ("index.html", "sitemap.xml", "content/catalog.json", "publications/.generated.json", "publications/message-003/index.html"):
+                path = site / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("fixture")
+            (site / ".gitignore").write_text(".news-private/\n")
+            for command in (["git", "init", "-q"], ["git", "config", "user.email", "test@example.invalid"], ["git", "config", "user.name", "Test"], ["git", "add", "."], ["git", "commit", "-qm", "fixture"]):
+                subprocess.run(command, cwd=site, check=True)
+            def audit():
+                return subprocess.run(["python3", "tools/verify-generated.py"], cwd=site, capture_output=True, text=True)
+            self.assertEqual(audit().returncode, 0)
+            page = site / "publications/message-003/index.html"
+            page.write_text("changed")
+            self.assertIn("differ", audit().stderr)
+            page.write_text("fixture")
+            page.unlink()
+            self.assertIn("missing", audit().stderr)
+            page.write_text("fixture")
+            extra = site / "publications/message-004/index.html"
+            extra.parent.mkdir()
+            extra.write_text("extra")
+            self.assertIn("Unexpected", audit().stderr)
+            extra.unlink()
+            (site / ".news-private").mkdir()
+            secret = site / ".news-private/secret.txt"
+            secret.write_text("private")
+            subprocess.run(["git", "add", "-f", ".news-private/secret.txt"], cwd=site, check=True)
+            self.assertIn("Private files tracked", audit().stderr)
+
     def test_generated_pages_and_local_resources(self):
         records = [json.loads(p.read_text()) for p in (ROOT / "content/publications").glob("*/publication.json")]
         self.assertEqual(len(records), 3)
@@ -101,7 +142,7 @@ class PublicationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             site = Path(tmp)
             (site / "tools").mkdir()
-            for name in ("build.mjs", "publications.mjs", "publish.mjs"):
+            for name in ("build.mjs", "publications.mjs", "publish.mjs", "preview-server.mjs"):
                 shutil.copy2(ROOT / "tools" / name, site / "tools" / name)
             (site / "package.json").write_text('{"type":"module"}')
             (site / "index.html").write_text('<span class="discover-note">0 PUBLISHED RESOURCES</span><!-- catalog:start --><!-- catalog:end --><!-- announcement:start --><!-- announcement:end -->')
@@ -133,6 +174,65 @@ class PublicationTests(unittest.TestCase):
                 return subprocess.run(["node", "tools/build.mjs"], cwd=site, capture_output=True, text=True)
             self.assertEqual(build().returncode, 0)
             self.assertFalse((site / "publications/message-004").exists())
+            (private / "secret.html").write_text("<p>Private fixture.</p>")
+            (private / "secret.mp3").write_bytes(b"ID3fixture")
+            (site / "content/drafts").mkdir()
+            (site / "content/drafts/secret.html").write_text("<p>Draft fixture.</p>")
+            for change, expected in [
+                (dict(published, writtenMessage=".news-private/secret.html"), "private reference"),
+                (dict(published, writtenMessage="content/drafts/secret.html"), "private reference"),
+                (dict(published, audio=[".news-private/secret.mp3"]), "private reference"),
+                (dict(published, summary="See .news-private/secret.html"), "private reference"),
+            ]:
+                metadata.write_text(json.dumps(change))
+                result = build()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(expected, result.stderr)
+            metadata.write_text(json.dumps(published))
+            (directory / "written.html").write_text('<a href="../../.news-private/secret.html">Private</a>')
+            result = build()
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("private reference", result.stderr)
+            (directory / "written.html").write_text('<a href="../../content/drafts/secret.html">Draft</a>')
+            result = build()
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("private reference", result.stderr)
+            (directory / "written.html").write_text("<p>Fixture text.</p>")
+            (directory / "linked.html").symlink_to(private / "secret.html")
+            metadata.write_text(json.dumps(dict(published, writtenMessage="content/publications/message-003/linked.html")))
+            result = build()
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("resource outside allowed directory", result.stderr)
+            metadata.write_text(json.dumps(published))
+            draft["audio"] = [".news-private/secret.mp3"]
+            (private / "message-004.json").write_text(json.dumps(draft))
+            preview = subprocess.run(["node", "tools/build.mjs", "message-004"], cwd=site, capture_output=True, text=True)
+            self.assertEqual(preview.returncode, 0, preview.stderr)
+            with socket.socket() as sock:
+                sock.bind(("127.0.0.1", 0))
+                port = sock.getsockname()[1]
+            server = subprocess.Popen(["node", "tools/preview-server.mjs", "message-004"], cwd=site, env={**os.environ, "NEWS_PREVIEW_PORT": str(port)}, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+            try:
+                for _ in range(30):
+                    if server.poll() is not None:
+                        self.fail(server.stderr.read().decode())
+                    try:
+                        urllib.request.urlopen(f"http://127.0.0.1:{port}/news-ministry/preview/message-004/", timeout=0.2)
+                        break
+                    except urllib.error.URLError:
+                        time.sleep(0.05)
+                def status(path):
+                    try:
+                        return urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=2).status
+                    except urllib.error.HTTPError as error:
+                        return error.code
+                self.assertEqual(status("/news-ministry/.news-private/secret.mp3"), 200)
+                for path in ("/.git/config", "/news-ministry/.git/config", "/news-ministry/.news-private/secret.html", "/news-ministry/content/drafts/secret.html", "/news-ministry/preview/message-005/", "/news-ministry/tools/build.mjs"):
+                    self.assertEqual(status(path), 404, path)
+            finally:
+                server.terminate()
+                server.wait(timeout=3)
+                server.stderr.close()
             self.assertNotIn("message-004", (site / "sitemap.xml").read_text())
             preview = subprocess.run(["node", "tools/build.mjs", "message-004"], cwd=site, capture_output=True, text=True)
             self.assertEqual(preview.returncode, 0, preview.stderr)

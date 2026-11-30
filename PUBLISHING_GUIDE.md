@@ -55,7 +55,9 @@ npm run publish -- preview message-003
 git status --short
 ```
 
-Preview serves `http://localhost:8000/news-ministry/preview/message-003/` from an ignored local directory. Stop with Ctrl+C. Inspect the page and its media, then commit source and generated files on a branch and request review. The tools never deploy.
+Preview serves `http://127.0.0.1:8000/news-ministry/preview/message-003/` on the local machine only. The preview server allows the site, published pages, tracked public assets, the selected preview page, and media named by that draft. It does not expose other private text, drafts, repository files, or Git metadata. Stop with Ctrl+C. Inspect the page and its media, then commit source and generated files on a branch and request review. The tools never deploy.
+
+Public publication text must be within its own `content/publications/<id>/` directory. Public media must be in `assets/`. The build checks resolved paths and rejects private references in metadata and HTML, including links to private files. Draft previews may read text and media from `.news-private/` or `content/drafts/` for the selected draft. The GitHub Actions check rebuilds and verifies the exact generated publication pages, catalog, sitemap, tracked state, and private file exclusions.
 
 ## Preparing resources
 

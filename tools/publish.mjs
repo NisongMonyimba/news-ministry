@@ -52,8 +52,7 @@ try {
     const p = one();
     const result = spawnSync(process.execPath, [resolve(root, 'tools/build.mjs'), id], { stdio: 'inherit' });
     if (result.status) throw new Error('Preview generation failed.');
-    console.log(`Open http://localhost:8000/news-ministry/preview/${p.id}/`);
-    const server = spawn('python3', ['-m', 'http.server', '8000', '--directory', resolve(root, '..')], { stdio: 'inherit' });
+    const server = spawn(process.execPath, [resolve(root, 'tools/preview-server.mjs'), id], { stdio: 'inherit' });
     process.on('SIGINT', () => server.kill('SIGINT'));
   } else throw new Error(usage);
 } catch (error) {

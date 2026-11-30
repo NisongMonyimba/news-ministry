@@ -18,7 +18,7 @@ jobs:
           python-version: '3.11'
       - name: Build publication pages, catalog and sitemap
         run: npm run build
-      - name: Validate committed generated files
-        run: git diff --exit-code -- index.html sitemap.xml content/catalog.json publications
+      - name: Validate committed generated files and private file exclusions
+        run: python3 tools/verify-generated.py
       - name: Run site tests
         run: npm test

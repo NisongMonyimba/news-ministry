@@ -1,5 +1,5 @@
 import { readFileSync, existsSync, readdirSync, realpathSync } from 'node:fs';
-import { resolve, relative, sep } from 'node:path';
+import { resolve, relative, sep, posix } from 'node:path';
 import { createHash } from 'node:crypto';
 
 export const root = resolve(import.meta.dirname, '..');
@@ -12,18 +12,39 @@ const locks = {
   'song-001/lyrics.html': 'f30f835e3a7fec5bd8a66d0ef56a70bce0c22840dc6f87c3949e18d98df59189'
 };
 export const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+const inside = (parent, child) => child === parent || child.startsWith(parent + sep);
+const forbidden = /(?:^|[\s"'(/])(?:\.news-private|\.git|preview|content\/drafts)(?:[\/\s"')?#]|$)/i;
+function rejectPrivateReference(value, id) {
+  let decoded = String(value).replace(/&#(?:x([0-9a-f]+)|([0-9]+));/gi, (_, hex, dec) => String.fromCodePoint(parseInt(hex || dec, hex ? 16 : 10))).replace(/&(?:sol|period);/gi, x => x === '&sol;' ? '/' : '.');
+  try { decoded = decodeURIComponent(decoded); } catch { throw new Error(`${id}: invalid encoded reference`); }
+  if (forbidden.test(decoded)) throw new Error(`${id}: private reference`);
+}
 export function safePath(path) {
   if (typeof path !== 'string' || !/^[a-zA-Z0-9_./-]+$/.test(path) || path.startsWith('/') || path.split('/').includes('..') || path.split('/').includes('.')) throw new Error(`Unsafe path: ${path}`);
   const full = resolve(root, path);
-  if (relative(root, full).startsWith('..' + sep)) throw new Error(`Unsafe path: ${path}`);
+  if (!inside(root, full)) throw new Error(`Unsafe path: ${path}`);
   return full;
 }
-function checkFile(path, allowed, id) {
+export function resourcePath(path, field, id, { publicBuild = false } = {}) {
+  const full = safePath(path);
+  if (!existsSync(full)) throw new Error(`${id}: missing file: ${path}`);
+  const real = realpathSync(full);
+  if (!inside(root, real)) throw new Error(`${id}: file escapes repository: ${path}`);
+  const isText = ['transcription', 'writtenMessage', 'essay', 'lyrics'].includes(field);
+  const publicDir = resolve(root, 'content/publications', id);
+  const assetDir = resolve(root, 'assets');
+  const privateDir = resolve(root, '.news-private');
+  const draftsDir = resolve(root, 'content/drafts');
+  const allowedPublic = isText ? inside(publicDir, full) && inside(publicDir, real) : inside(assetDir, full) && inside(assetDir, real);
+  const allowedDraft = !publicBuild && (inside(privateDir, full) && inside(privateDir, real) || inside(draftsDir, full) && inside(draftsDir, real));
+  if (!allowedPublic && !allowedDraft) throw new Error(`${id}: resource outside allowed directory: ${path}`);
+  return full;
+}
+function checkFile(path, field, allowed, id, options) {
   const full = safePath(path);
   const ext = path.split('.').pop().toLowerCase();
   if (!allowed.includes(ext)) throw new Error(`${id}: unsupported file type: ${path}`);
-  if (!existsSync(full)) throw new Error(`${id}: missing file: ${path}`);
-  if (!realpathSync(full).startsWith(root + sep)) throw new Error(`${id}: file escapes repository: ${path}`);
+  resourcePath(path, field, id, options);
   const bytes = readFileSync(full);
   if (ext === 'pdf' && bytes.subarray(0, 5).toString() !== '%PDF-') throw new Error(`${id}: invalid PDF: ${path}`);
   if (ext === 'webp' && (bytes.subarray(0, 4).toString() !== 'RIFF' || bytes.subarray(8, 12).toString() !== 'WEBP')) throw new Error(`${id}: invalid WebP: ${path}`);
@@ -34,15 +55,19 @@ function checkFile(path, allowed, id) {
   if (ext === 'm4a' && bytes.subarray(4, 8).toString() !== 'ftyp') throw new Error(`${id}: invalid M4A: ${path}`);
   if (ext === 'mp3' && bytes.subarray(0, 3).toString() !== 'ID3' && !(bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0)) throw new Error(`${id}: invalid MP3: ${path}`);
   const text = ext === 'html' ? readFileSync(full, 'utf8') : '';
+  if (options.publicBuild) rejectPrivateReference(text, id);
   if (/—|&mdash;|&#(?:8212|x2014);/i.test(text)) throw new Error(`${id}: em dash in ${path}`);
   if (/<(?:script|iframe|object|embed|form)\b|\bon\w+\s*=|javascript:/i.test(text)) throw new Error(`${id}: unsafe HTML in ${path}`);
-  for (const match of text.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
-    const url = match[1];
+  for (const match of text.matchAll(/\b(?:href|src)\s*=\s*(["'])(.*?)\1/gi)) {
+    const url = match[2];
+    if (options.publicBuild) rejectPrivateReference(url, id);
     if (url.startsWith('#')) {
       if (!new RegExp(`\\bid="${url.slice(1)}"`).test(text)) throw new Error(`${id}: broken fragment link ${url} in ${path}`);
     } else if (!/^https:\/\//.test(url)) {
-      const target = resolve(root, path, '..', url.split('#')[0]);
-      if (!target.startsWith(root + sep) || !existsSync(target)) throw new Error(`${id}: broken internal link ${url} in ${path}`);
+      if (/\\|^[a-z][a-z\d+.-]*:/i.test(url) || url.startsWith('//') || url.startsWith('/')) throw new Error(`${id}: unsafe link ${url} in ${path}`);
+      const target = posix.normalize(posix.join(posix.dirname(path), url.split(/[?#]/)[0]));
+      if (!target.startsWith('assets/') && !target.startsWith(`content/publications/${id}/`)) throw new Error(`${id}: link outside allowed directory: ${url}`);
+      resourcePath(target, target.startsWith('assets/') ? 'artwork' : field, id, options);
     }
   }
   const key = path.replace('content/publications/', '');
@@ -56,7 +81,13 @@ export function loadPublications({ includePrivate = false } = {}) {
     const privateDir = resolve(root, '.news-private');
     if (existsSync(privateDir)) paths.push(...readdirSync(privateDir).filter(x => x.endsWith('.json')).map(x => `.news-private/${x}`));
   }
-  return paths.sort().map(path => ({ ...JSON.parse(readFileSync(safePath(path), 'utf8')), _file: path }));
+  return paths.sort().map(path => {
+    const full = safePath(path);
+    const real = realpathSync(full);
+    const expected = path.startsWith('.news-private/') ? resolve(root, '.news-private') : resolve(root, 'content/publications');
+    if (!inside(expected, real)) throw new Error(`Metadata outside allowed directory: ${path}`);
+    return { ...JSON.parse(readFileSync(full, 'utf8')), _file: path };
+  });
 }
 export function validate(records, { publicBuild = false } = {}) {
   const ids = new Set(), urls = new Set(), numbers = new Set();
@@ -73,6 +104,7 @@ export function validate(records, { publicBuild = false } = {}) {
     if (p.url !== `publications/${p.id}/`) throw new Error(`${id}: URL must match permanent ID`);
     if (p.status === 'published' && p.approved !== true) throw new Error(`${id}: publication needs explicit approval`);
     if (publicBuild && p.status !== 'published' && p._file.startsWith('content/publications/')) throw new Error(`${id}: unpublished record in public content directory`);
+    if (publicBuild) rejectPrivateReference(JSON.stringify(p), id);
     for (const field of ['primaryScripture', 'additionalScriptures']) {
       for (const value of (field === 'primaryScripture' ? (p[field] ? [p[field]] : []) : (p[field] || []))) {
         if (!/^(?:[1-3] )?[A-Z][a-z]+(?: [A-Z][a-z]+)* \d{1,3}:\d{1,3}(?:-\d{1,3})?$/.test(value)) throw new Error(`${id}: invalid Scripture reference: ${value}`);
@@ -82,7 +114,7 @@ export function validate(records, { publicBuild = false } = {}) {
     for (const [field, allowed] of Object.entries(types)) {
       const value = field === 'artwork' || field === 'thumbnail' ? p[field]?.path : p[field];
       if (value == null) continue;
-      for (const path of Array.isArray(value) ? value : [value]) checkFile(path, allowed, id);
+      for (const path of Array.isArray(value) ? value : [value]) checkFile(path, field, allowed, id, { publicBuild: publicBuild || p.status === 'published' });
     }
     for (const field of ['artwork', 'thumbnail']) if (p[field] && (!p[field].alt || !Number.isInteger(p[field].width) || !Number.isInteger(p[field].height) || p[field].width < 1 || p[field].height < 1)) throw new Error(`${id}: invalid ${field} dimensions or alternative text`);
     if (p.youtube && !/^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/.test(p.youtube) && !/^https:\/\/youtu\.be\/[A-Za-z0-9_-]{11}$/.test(p.youtube)) throw new Error(`${id}: invalid YouTube URL`);

@@ -26,3 +26,10 @@ Started from clean `main` at merge commit `45607e5cb8086cbea097b6a4f192551985e56
 - No original media files or `gospel.html` were changed.
 
 GitHub Actions results are recorded in the pull request review. This branch is for review and is not merged.
+
+## Session 02 hardening
+
+- Restricted public publication text to its own source directory and media to `assets/`, with resolved path and symbolic link checks. Metadata and HTML references to private locations fail the public build.
+- Replaced the broad Python preview file server with a loopback-only server that serves site resources, the selected preview page, and its selected media through the GitHub Pages project path.
+- Added a generated-file audit that checks modified, missing, stale, and untracked publication output, plus tracked private files.
+- Added regression coverage for private source paths, embedded private links, symbolic links, selected draft media, and HTTP denial of unrelated resources.
