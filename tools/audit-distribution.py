@@ -13,6 +13,7 @@ BASE = "https://nisongmonyimba.github.io/news-ministry/"
 COLLECTIONS = ("teachings", "bible-studies", "audio-sermons", "worship", "resources", "videos", "subscribe", "about")
 GROUPS = ("all", "teachings", "studies", "sermons", "worship")
 RECORDS = [json.loads(p.read_text()) for p in sorted((ROOT/"content/publications").glob("*/publication.json")) if json.loads(p.read_text()).get("status") == "published" and json.loads(p.read_text()).get("approved") is True]
+RESEARCH_PATHS = json.loads((ROOT/"content/research-pages.json").read_text()) if (ROOT/"content/research-pages.json").exists() else []
 
 
 class Page(HTMLParser):
@@ -64,7 +65,7 @@ class Page(HTMLParser):
 
 
 def pages():
-    return [ROOT/"index.html", ROOT/"gospel.html", *(ROOT/name/"index.html" for name in COLLECTIONS), *(ROOT/p["url"]/"index.html" for p in RECORDS)]
+    return [ROOT/"index.html", ROOT/"gospel.html", *(ROOT/name/"index.html" for name in COLLECTIONS), *(ROOT/p["url"]/"index.html" for p in RECORDS), *(ROOT/path/"index.html" for path in RESEARCH_PATHS)]
 
 
 def parse(path):
@@ -82,7 +83,7 @@ def seo():
     titles = set()
     descriptions = set()
     sitemap = {n.text for n in ET.parse(ROOT/"sitemap.xml").findall(".//{*}loc")}
-    expected = {BASE, *(BASE+name+"/" for name in COLLECTIONS), *(BASE+p["url"] for p in RECORDS)}
+    expected = {BASE, *(BASE+name+"/" for name in COLLECTIONS), *(BASE+p["url"] for p in RECORDS), *(BASE+path for path in RESEARCH_PATHS)}
     check(sitemap == expected, f"Sitemap mismatch: {sorted(sitemap ^ expected)}")
     for path in pages():
         data = parse(path)
@@ -165,7 +166,7 @@ def links():
 
 
 def endpoints():
-    targets = {BASE, BASE+"sitemap.xml", BASE+"robots.txt", *(BASE+name+"/" for name in COLLECTIONS), *(BASE+p["url"] for p in RECORDS)}
+    targets = {BASE, BASE+"sitemap.xml", BASE+"robots.txt", *(BASE+name+"/" for name in COLLECTIONS), *(BASE+p["url"] for p in RECORDS), *(BASE+path for path in RESEARCH_PATHS)}
     targets.update(BASE+"feeds/"+name+"."+format+".xml" for name in GROUPS for format in ("rss", "atom"))
     targets.update(BASE+f"social-art/{p['id']}/{format}.png" for p in RECORDS for format in ("landscape", "square", "portrait", "whatsapp", "youtube"))
     targets.update(BASE+path for p in RECORDS for path in p.get("audio", []))

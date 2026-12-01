@@ -124,7 +124,8 @@ class PublicationTests(unittest.TestCase):
         self.assertEqual(json.loads((ROOT / "publications/.generated.json").read_text()), [p["id"] for p in catalog])
         urls = {x.text for x in ElementTree.parse(ROOT / "sitemap.xml").findall(".//{*}loc")}
         collections = {BASE + name + "/" for name in ("teachings", "bible-studies", "audio-sermons", "worship", "resources", "videos", "subscribe", "about")}
-        self.assertEqual(urls, {BASE} | collections | {BASE + p["url"] for p in catalog})
+        research = json.loads((ROOT / "content/research-pages.json").read_text())
+        self.assertEqual(urls, {BASE} | collections | {BASE + p["url"] for p in catalog} | {BASE + path for path in research})
 
     def test_private_staging_is_not_tracked(self):
         tracked = subprocess.run(
@@ -147,11 +148,15 @@ class PublicationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             site = Path(tmp)
             (site / "tools").mkdir()
-            for name in ("build.mjs", "publications.mjs", "publish.mjs", "preview-server.mjs", "distribution.mjs"):
+            for name in ("build.mjs", "publications.mjs", "publish.mjs", "preview-server.mjs", "distribution.mjs", "scripture.mjs", "research.mjs"):
                 shutil.copy2(ROOT / "tools" / name, site / "tools" / name)
+            shutil.copy2(ROOT / "scripture-core.mjs", site / "scripture-core.mjs")
             (site / "content").mkdir()
             shutil.copy2(ROOT / "content/analytics.json", site / "content/analytics.json")
             shutil.copy2(ROOT / "content/feed-config.json", site / "content/feed-config.json")
+            shutil.copy2(ROOT / "content/biblical-books.json", site / "content/biblical-books.json")
+            shutil.copy2(ROOT / "content/topics.json", site / "content/topics.json")
+            shutil.copy2(ROOT / "content/translations.json", site / "content/translations.json")
             (site / "package.json").write_text('{"type":"module"}')
             (site / "index.html").write_text('<span class="discover-note">0 PUBLISHED RESOURCES</span><!-- catalog:start --><!-- catalog:end --><!-- announcement:start --><!-- announcement:end -->')
             announcements = site / "content/announcements"

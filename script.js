@@ -88,6 +88,7 @@
   const empty = document.getElementById('no-results');
   const fields = Object.fromEntries(['q','type','book','topic','category'].map(name => [name, form.elements.namedItem(name)]));
   const mediaChecks = [...form.querySelectorAll('input[name="media"]')];
+  const studyCheck = form.querySelector('input[name="study"]');
   const options = (name, values) => {
     const select = fields[name];
     [...new Set(values.filter(Boolean))].sort((a,b) => a.localeCompare(b)).forEach(value => {
@@ -98,7 +99,8 @@
   Promise.all([fetch('../content/search-index.json').then(response => {
     if (!response.ok) throw new Error('Search index unavailable');
     return response.json();
-  }), import('./library-filter.mjs')]).then(([records, { matches }]) => {
+  }), import('./library-filter.mjs'),fetch('../content/biblical-books.json').then(response => response.json())]).then(([records, { matches, configureBooks, parseQuery }, registry]) => {
+    configureBooks(registry.books);
     options('type', records.map(p => p.kind));
     options('book', records.flatMap(p => p.books));
     options('topic', records.flatMap(p => p.topics));
@@ -107,8 +109,9 @@
     const params = new URLSearchParams(location.search);
     for (const [name, field] of Object.entries(fields)) if (params.has(name)) field.value = params.get(name);
     mediaChecks.forEach(input => { input.checked = params.getAll('media').includes(input.value); });
+    studyCheck.checked = params.has('study');
     const update = () => {
-      const selected = {...Object.fromEntries(Object.entries(fields).map(([name, field]) => [name, field.value])), media:mediaChecks.filter(input => input.checked).map(input => input.value)};
+      const selected = {...Object.fromEntries(Object.entries(fields).map(([name, field]) => [name, field.value])), media:mediaChecks.filter(input => input.checked).map(input => input.value),study:studyCheck.checked};
       let found = 0;
       records.forEach(record => {
         const match = matches(record, selected);
@@ -116,7 +119,8 @@
         if (card) card.hidden = !match;
         if (match) found++;
       });
-      count.textContent = `${found} ${found === 1 ? 'resource' : 'resources'} found`;
+      const reference = parseQuery(selected.q);
+      count.textContent = reference?.error ? `Invalid Scripture reference: ${reference.error}` : `${found} ${found === 1 ? 'resource' : 'resources'} found`;
       empty.hidden = found > 0;
       const query = new URLSearchParams(Object.entries(selected).filter(([name,value]) => name !== 'media' && value));
       selected.media.forEach(value => query.append('media', value));
@@ -125,6 +129,7 @@
     form.addEventListener('submit', event => { event.preventDefault(); update(); });
     form.querySelectorAll('select').forEach(select => select.addEventListener('change', update));
     mediaChecks.forEach(input => input.addEventListener('change', update));
+    studyCheck.addEventListener('change', update);
     document.getElementById('clear-filters').addEventListener('click', () => { form.reset(); update(); fields.q.focus(); });
     update();
   }).catch(() => { count.textContent = 'Search is temporarily unavailable. Browse the published resources below.'; });

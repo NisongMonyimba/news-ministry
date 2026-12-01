@@ -3,9 +3,11 @@ import { resolve } from 'node:path';
 import { spawnSync, spawn } from 'node:child_process';
 import { root, loadPublications, validate } from './publications.mjs';
 import { abs, podcastIssues } from './distribution.mjs';
+import { parseReferences, validateRegistry } from './scripture.mjs';
+import { researchData, topicsFor, relatedFor } from './research.mjs';
 
 const [command, id] = process.argv.slice(2);
-const usage = 'Usage: npm run publish -- <create|validate|list|preview|media|build|readiness|seo|feeds|podcast|social|artwork|package|package-preview|links|endpoints|distribution-readiness> [publication-id]';
+const usage = 'Usage: npm run publish -- <create|validate|list|preview|media|build|readiness|seo|feeds|podcast|social|artwork|package|package-preview|links|endpoints|distribution-readiness|scripture-validate|scripture-index|scripture-verify|books-validate|topics-validate|study-guides-validate|research-references-validate|related-inspect|research-readiness|research-artifacts-verify> [publication-id or reference]';
 function records() { return validate(loadPublications({ includePrivate: true })); }
 function one() {
   if (!id) throw new Error('Publication ID is required.');
@@ -45,6 +47,34 @@ try {
   } else if (command === 'validate') {
     if (id) one(); else records();
     console.log(id ? `Valid: ${id}` : 'All publication metadata and files are valid.');
+  } else if (command === 'scripture-validate') {
+    if (!id) throw new Error('Provide a Scripture reference in quotes.');
+    for (const ref of parseReferences(id)) console.log(`${ref.normalized} [${ref.bookId}] ${ref.ranges.map(r => `${r.startChapter}:${r.startVerse}-${r.endChapter}:${r.endVerse}`).join(', ')}`);
+  } else if (command === 'books-validate') {
+    console.log(`Validated ${validateRegistry()} biblical books.`);
+  } else if (command === 'topics-validate') {
+    console.log(`Validated ${topicsFor(approved()).length} registered topics.`);
+  } else if (command === 'study-guides-validate' || command === 'research-references-validate') {
+    const items = approved();
+    console.log(`Validated ${items.filter(p => command === 'study-guides-validate' ? p.studyGuide : p.researchReferences?.length).length} approved ${command === 'study-guides-validate' ? 'study guides' : 'research reference lists'}.`);
+  } else if (command === 'related-inspect') {
+    const items = approved(), relationships = relatedFor(items,researchData(items));
+    if (id && !items.some(p => p.id === id)) throw new Error(`Published publication not found: ${id}`);
+    for (const p of id ? [items.find(p => p.id === id)].filter(Boolean) : items) for (const item of relationships[p.id]) console.log(`${p.id} -> ${item.id}: ${item.reason}`);
+  } else if (['scripture-index','scripture-verify','research-readiness','research-artifacts-verify'].includes(command)) {
+    const items = approved(), index = researchData(items), topics = topicsFor(items);
+    if (command === 'scripture-index') {
+      const result=spawnSync(process.execPath,[resolve(root,'tools/build.mjs')],{stdio:'inherit'});
+      process.exitCode=result.status || 0;
+    } else {
+      const saved=JSON.parse(readFileSync(resolve(root,'content/scripture-index.json'),'utf8'));
+      if (JSON.stringify(index)!==JSON.stringify(saved)) throw new Error('Scripture index differs from approved source. Run npm run build.');
+      console.log(`Scripture index verified: ${index.publications.length} publications, ${index.publications.reduce((n,p)=>n+p.references.length,0)} reference occurrences, ${topics.filter(t=>t.publications.length).length} active topics.`);
+      if (command === 'research-artifacts-verify') {
+        const result=spawnSync('python3',[resolve(root,'tools/verify-generated.py')],{stdio:'inherit'});
+        process.exitCode=result.status || 0;
+      }
+    }
   } else if (command === 'list') {
     for (const p of records()) console.log(`${p.number.padEnd(12)} ${p.status.padEnd(12)} ${p.title} [${p.id}]`);
   } else if (command === 'media') {

@@ -85,3 +85,7 @@ For a new WhatsApp sermon, export the recording to private storage and note the 
 ## Existing material
 
 MESSAGE 001, MESSAGE 002, and SONG 001 have permanent generated pages. `index.html#message`, `index.html#worship`, and `gospel.html` still work. The Romans 8:2 teaser is an approved public announcement in `content/announcements/upcoming-teaching.json`, with no teaching page or recording. The existing text, lyrics, and PDF are protected by fingerprints and tests. A correction requires an authorized source change and an explicit update to the integrity lock after review.
+
+## Scripture research editions
+
+Use the approved Scripture fields, topic registry, guide template, and research reference structure described in `SCRIPTURE_RESEARCH_GUIDE.md`. Run `npm run publish -- research-readiness` after a build. Detected references are advisory and require editorial review. The Bible translation policy applies to every new quotation.

@@ -3,6 +3,8 @@ import { createReadStream, realpathSync, statSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { root, loadPublications, validate, resourcePath } from './publications.mjs';
+import {researchData,topicsFor} from './research.mjs';
+import {readFileSync,existsSync} from 'node:fs';
 
 const id = process.argv[2];
 const records = validate(loadPublications({ includePrivate: true }));
@@ -10,12 +12,22 @@ const selected = records.find(p => p.id === id);
 if (!selected) throw new Error(`Publication not found: ${id}`);
 const prefix = '/news-ministry/';
 const port = Number(process.env.NEWS_PREVIEW_PORT || 8000);
-const allowed = new Set(['index.html', 'gospel.html', '404.html', 'styles.css', 'script.js', 'library-filter.mjs', 'robots.txt', 'sitemap.xml', 'content/catalog.json', 'content/search-index.json', 'teachings/index.html', 'bible-studies/index.html', 'audio-sermons/index.html', 'worship/index.html', 'resources/index.html', 'about/index.html', `preview/${id}/index.html`]);
+const allowed = new Set(['index.html', 'gospel.html', '404.html', 'styles.css', 'script.js', 'analytics.js', 'library-filter.mjs', 'scripture-client.mjs', 'scripture-core.mjs', 'research-browser.mjs', 'robots.txt', 'sitemap.xml', 'content/catalog.json', 'content/search-index.json', 'content/biblical-books.json', 'content/scripture-index.json', 'content/topic-index.json', 'content/related-publications.json', 'content/research-pages.json', ...['teachings','bible-studies','audio-sermons','worship','resources','videos','subscribe','about'].map(name => `${name}/index.html`), `preview/${id}/index.html`]);
+const publicRecords = records.filter(p => p._file.startsWith('content/publications/') && p.status === 'published' && p.approved === true);
+const research = researchData(publicRecords);
+const topics = topicsFor(publicRecords);
+const expectedResearch = new Set(['scripture/','topics/','study-tools/',...new Set(research.publications.flatMap(p => p.references.filter(r => r.approval === 'editorially-declared').map(r => `scripture/books/${r.bookId}/`))),...topics.filter(t => t.publications.length).map(t => `topics/${t.id}/`)]);
+const manifest = JSON.parse(readFileSync(resolve(root,'content/research-pages.json'),'utf8'));
+if (!Array.isArray(manifest) || manifest.length !== expectedResearch.size || new Set(manifest).size !== manifest.length || manifest.some(path => !expectedResearch.has(path))) throw new Error('Invalid public research manifest');
+for (const path of manifest) allowed.add(`${path}index.html`);
+for (const group of ['all','teachings','studies','sermons','worship']) for (const format of ['rss','atom']) allowed.add(`feeds/${group}.${format}.xml`);
+if (existsSync(resolve(root,'feeds/podcast.xml'))) allowed.add('feeds/podcast.xml');
+for (const p of publicRecords) for (const format of ['landscape','square','portrait','whatsapp','youtube',...(p.scriptureQuote ? ['scripture'] : [])]) allowed.add(`social-art/${p.id}/${format}.png`);
 const selectedMedia = new Set();
 let trackedAssets = '';
 try { trackedAssets = execFileSync('git', ['ls-files', 'assets'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch { /* Standalone preview fixtures may not be Git repositories. */ }
 for (const path of trackedAssets.split('\n').filter(Boolean)) allowed.add(path);
-for (const p of records.filter(p => p.status === 'published' && p.approved === true)) allowed.add(`${p.url}index.html`);
+for (const p of publicRecords) allowed.add(`${p.url}index.html`);
 for (const field of ['artwork', 'thumbnail', 'audio', 'worshipAudio', 'pdf', 'infographic']) {
   const value = ['artwork', 'thumbnail'].includes(field) ? selected[field]?.path : selected[field];
   for (const path of value == null ? [] : Array.isArray(value) ? value : [value]) {
@@ -40,6 +52,7 @@ createServer((request, response) => {
     const real = realpathSync(full);
     if (!real.startsWith(root + sep)) throw new Error('outside repository');
     if (path.startsWith('assets/') && (!real.startsWith(resolve(root, 'assets') + sep) || !full.startsWith(resolve(root, 'assets') + sep))) throw new Error('private asset');
+    if (path.startsWith('assets/') && real !== full && !selectedMedia.has(path)) throw new Error('unauthorized asset symlink');
     if (!path.startsWith('assets/') && !selectedMedia.has(path) && real !== full) throw new Error('symlink');
     const size = statSync(full);
     if (!size.isFile()) throw new Error('not a file');

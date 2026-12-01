@@ -87,7 +87,7 @@ if(checks.some(([actual,expected])=>actual!==expected)) {console.error(checks);p
 
     def test_collections_navigation_and_internal_links(self):
         pages = [ROOT / "index.html", ROOT / "gospel.html", *(ROOT / name / "index.html" for name in COLLECTIONS), *(ROOT / "publications").glob("*/index.html")]
-        expected_nav = ["index.html", "teachings/index.html", "bible-studies/index.html", "audio-sermons/index.html", "worship/index.html", "resources/index.html", "subscribe/index.html", "about/index.html"]
+        expected_nav = ["index.html", "teachings/index.html", "bible-studies/index.html", "audio-sermons/index.html", "worship/index.html", "scripture/index.html", "resources/index.html", "subscribe/index.html", "about/index.html"]
         records = json.loads((ROOT / "content/search-index.json").read_text())
         expected_cards = {
             "teachings": {p["id"] for p in records if p["kind"] == "sermon" or "Christian message" in p["categories"]},
