@@ -1,6 +1,7 @@
 import { readFileSync, existsSync, readdirSync, realpathSync } from 'node:fs';
 import { resolve, relative, sep, posix } from 'node:path';
 import { createHash } from 'node:crypto';
+import { parseReferences, validateRegistry } from './scripture.mjs';
 
 export const root = resolve(import.meta.dirname, '..');
 export const base = 'https://nisongmonyimba.github.io/news-ministry/';
@@ -14,6 +15,12 @@ const locks = {
 export const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 const inside = (parent, child) => child === parent || child.startsWith(parent + sep);
 const forbidden = /(?:^|[\s"'(/])(?:\.news-private|\.git|preview|content\/drafts)(?:[\/\s"')?#]|$)/i;
+const validPartialDate = value => {
+  if (!/^\d{4}(?:-\d{2}(?:-\d{2})?)?$/.test(value)) return false;
+  const [year,month='01',day='01'] = value.split('-');
+  const date = new Date(`${year}-${month}-${day}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0,value.length) === value;
+};
 function rejectPrivateReference(value, id) {
   let decoded = String(value).replace(/&#(?:x([0-9a-f]+)|([0-9]+));/gi, (_, hex, dec) => String.fromCodePoint(parseInt(hex || dec, hex ? 16 : 10))).replace(/&(?:sol|period);/gi, x => x === '&sol;' ? '/' : '.');
   try { decoded = decodeURIComponent(decoded); } catch { throw new Error(`${id}: invalid encoded reference`); }
@@ -90,6 +97,9 @@ export function loadPublications({ includePrivate = false } = {}) {
   });
 }
 export function validate(records, { publicBuild = false } = {}) {
+  validateRegistry();
+  const translationRegistry = JSON.parse(readFileSync(resolve(root, 'content/translations.json'), 'utf8'));
+  if (!Array.isArray(translationRegistry.translations)) throw new Error('Invalid translation registry');
   const ids = new Set(), urls = new Set(), numbers = new Set();
   for (const p of records) {
     const id = p.id || p._file;
@@ -105,14 +115,40 @@ export function validate(records, { publicBuild = false } = {}) {
     if (p.status === 'published' && p.approved !== true) throw new Error(`${id}: publication needs explicit approval`);
     if (publicBuild && p.status !== 'published' && p._file.startsWith('content/publications/')) throw new Error(`${id}: unpublished record in public content directory`);
     if (publicBuild) rejectPrivateReference(JSON.stringify(p), id);
-    for (const field of ['primaryScripture', 'additionalScriptures']) {
-      for (const value of (field === 'primaryScripture' ? (p[field] ? [p[field]] : []) : (p[field] || []))) {
-        if (!/^(?:[1-3] )?[A-Z][a-z]+(?: [A-Z][a-z]+)* \d{1,3}:\d{1,3}(?:-\d{1,3})?$/.test(value)) throw new Error(`${id}: invalid Scripture reference: ${value}`);
-      }
+    for (const field of ['primaryScripture', 'additionalScriptures', 'supportingScriptures', 'discussedScriptures']) {
+      const values = field === 'primaryScripture' ? (p[field] ? [p[field]] : []) : (p[field] || []);
+      if (!Array.isArray(values) || values.some(v => typeof v !== 'string')) throw new Error(`${id}: invalid ${field}`);
+      for (const value of values) try { parseReferences(value); } catch (error) { throw new Error(`${id}: invalid Scripture reference in ${field}: ${error.message}`); }
     }
     for (const field of ['categories', 'topics', 'related', 'additionalScriptures']) if (p[field] !== undefined && (!Array.isArray(p[field]) || p[field].some(v => typeof v !== 'string' || !v.trim()))) throw new Error(`${id}: invalid ${field}`);
+    if (p.studyGuide !== undefined) {
+      const guide = p.studyGuide;
+      const fields = ['objectives','openingQuestions','biblicalContext','observations','interpretiveDiscussion','supportingScripture','reflectionQuestions','practicalApplication','prayerPoints','additionalReading'];
+      if (!guide || typeof guide !== 'object' || Array.isArray(guide) || guide.approved !== true || typeof guide.title !== 'string' || !guide.title.trim() || !p.primaryScripture) throw new Error(`${id}: study guide requires approval, title and primary Scripture`);
+      for (const field of fields) if (guide[field] !== undefined && (!Array.isArray(guide[field]) || guide[field].some(v => typeof v !== 'string' || !v.trim()))) throw new Error(`${id}: invalid study guide ${field}`);
+      for (const value of guide.supportingScripture || []) try { parseReferences(value); } catch (error) { throw new Error(`${id}: invalid study guide Scripture: ${error.message}`); }
+    }
+    if (p.researchReferences !== undefined) {
+      if (!Array.isArray(p.researchReferences)) throw new Error(`${id}: invalid researchReferences`);
+      for (const citation of p.researchReferences) {
+        if (!citation || !['biblical','book','article','historical-document','commentary','lexicon','dictionary','external-resource'].includes(citation.type) || citation.approved !== true || typeof citation.title !== 'string' || !citation.title.trim()) throw new Error(`${id}: invalid approved research citation`);
+        if (citation.type === 'biblical') { if (!citation.reference) throw new Error(`${id}: biblical citation needs reference`); try { parseReferences(citation.reference); } catch (error) { throw new Error(`${id}: ${error.message}`); } }
+        if (citation.url && !/^https:\/\/[^\s<>"']+$/.test(citation.url)) throw new Error(`${id}: invalid research citation URL`);
+        if (citation.doi && !/^10\.\d{4,9}\/[-._;()/:A-Z0-9]+$/i.test(citation.doi)) throw new Error(`${id}: invalid DOI`);
+        if (citation.isbn && !/^(?:97[89])?\d{9}[\dX]$/.test(citation.isbn.replaceAll('-', ''))) throw new Error(`${id}: invalid ISBN`);
+        if (citation.date && !validPartialDate(citation.date)) throw new Error(`${id}: invalid citation date`);
+        if (citation.accessed && (citation.accessed.length !== 10 || !validPartialDate(citation.accessed))) throw new Error(`${id}: invalid access date`);
+        for (const value of Object.values(citation)) if (typeof value === 'string' && /<|>|javascript:|(?:^|\/)\.news-private/i.test(value)) throw new Error(`${id}: unsafe research citation`);
+      }
+    }
+    if (p.sourceCitations !== undefined) {
+      if (!Array.isArray(p.sourceCitations)) throw new Error(`${id}: invalid source citations`);
+      for (const citation of p.sourceCitations) if (!citation || !['writtenMessage','essay','lyrics','transcription'].includes(citation.sourceField) || !p[citation.sourceField] || !Number.isInteger(citation.referenceIndex) || citation.referenceIndex < 0 || citation.referenceIndex >= (p.researchReferences || []).length || typeof citation.locator !== 'string' || !citation.locator.trim() || /<|>|javascript:/i.test(citation.locator)) throw new Error(`${id}: invalid source citation`);
+    }
     if (p.scriptureQuote) {
       const q = p.scriptureQuote;
+      const translation = translationRegistry.translations.find(t => t.id === q.translationId);
+      if (!translation || translation.approvedForNewQuotations !== true || !translation.name || !translation.abbreviation || !translation.copyrightStatus || !translation.sourceAttribution || !translation.permissions) throw new Error(`${id}: Scripture quotation needs a verified translation and quotation permission`);
       if (q.approved !== true || !q.text || !q.reference || ![p.primaryScripture, ...(p.additionalScriptures || [])].includes(q.reference) || !['writtenMessage', 'essay', 'lyrics', 'transcription'].some(field => p[field] && readFileSync(resourcePath(p[field], field, id, { publicBuild: true }), 'utf8').includes(q.text))) throw new Error(`${id}: Scripture graphic requires an approved exact quotation in public source and a listed reference`);
     }
     for (const [field, allowed] of Object.entries(types)) {

@@ -1,0 +1,1298 @@
+{
+  "convention": "protestant-66-kjv-versification",
+  "publications": [
+    {
+      "id": "message-001",
+      "url": "publications/message-001/",
+      "title": "The Bible Is No Ordinary Book",
+      "kind": "sermon",
+      "topics": [
+        "Scripture",
+        "revelation"
+      ],
+      "categories": [
+        "Christian message"
+      ],
+      "formats": {
+        "audio": true,
+        "pdf": false,
+        "video": false,
+        "study": false
+      },
+      "references": []
+    },
+    {
+      "id": "message-002",
+      "url": "publications/message-002/",
+      "title": "Is the Gospel You Hear From Man or From Christ?",
+      "kind": "publication",
+      "topics": [
+        "the gospel",
+        "divine revelation"
+      ],
+      "categories": [
+        "Bible study",
+        "Christian message"
+      ],
+      "formats": {
+        "audio": true,
+        "pdf": true,
+        "video": false,
+        "study": true
+      },
+      "references": [
+        {
+          "original": "Galatians 1:11-12",
+          "normalized": "Galatians 1:11-12",
+          "bookId": "galatians",
+          "order": 48,
+          "ranges": [
+            {
+              "startChapter": 1,
+              "startVerse": 11,
+              "endChapter": 1,
+              "endVerse": 12,
+              "start": 11,
+              "end": 12
+            }
+          ],
+          "relationship": "primary",
+          "approval": "editorially-declared",
+          "source": "primaryScripture"
+        },
+        {
+          "original": "Acts 17:11",
+          "normalized": "Acts 17:11",
+          "bookId": "acts",
+          "order": 44,
+          "ranges": [
+            {
+              "startChapter": 17,
+              "startVerse": 11,
+              "endChapter": 17,
+              "endVerse": 11,
+              "start": 611,
+              "end": 611
+            }
+          ],
+          "relationship": "additional",
+          "approval": "editorially-declared",
+          "source": "additionalScriptures"
+        },
+        {
+          "original": "Galatians 1:6-9",
+          "normalized": "Galatians 1:6-9",
+          "bookId": "galatians",
+          "order": 48,
+          "ranges": [
+            {
+              "startChapter": 1,
+              "startVerse": 6,
+              "endChapter": 1,
+              "endVerse": 9,
+              "start": 6,
+              "end": 9
+            }
+          ],
+          "relationship": "additional",
+          "approval": "editorially-declared",
+          "source": "additionalScriptures"
+        },
+        {
+          "original": "John 16:7-15",
+          "normalized": "John 16:7-15",
+          "bookId": "john",
+          "order": 43,
+          "ranges": [
+            {
+              "startChapter": 16,
+              "startVerse": 7,
+              "endChapter": 16,
+              "endVerse": 15,
+              "start": 689,
+              "end": 697
+            }
+          ],
+          "relationship": "additional",
+          "approval": "editorially-declared",
+          "source": "additionalScriptures"
+        },
+        {
+          "original": "Galatians 1:11-12",
+          "bookId": "galatians",
+          "order": 48,
+          "ranges": [
+            {
+              "startChapter": 1,
+              "startVerse": 11,
+              "endChapter": 1,
+              "endVerse": 12,
+              "start": 11,
+              "end": 12
+            }
+          ],
+          "normalized": "Galatians 1:11-12",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 2022,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Galatians 1:6-9",
+          "bookId": "galatians",
+          "order": 48,
+          "ranges": [
+            {
+              "startChapter": 1,
+              "startVerse": 6,
+              "endChapter": 1,
+              "endVerse": 9,
+              "start": 6,
+              "end": 9
+            }
+          ],
+          "normalized": "Galatians 1:6-9",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 5073,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "1 Corinthians 2:10-14",
+          "bookId": "1-corinthians",
+          "order": 46,
+          "ranges": [
+            {
+              "startChapter": 2,
+              "startVerse": 10,
+              "endChapter": 2,
+              "endVerse": 14,
+              "start": 41,
+              "end": 45
+            }
+          ],
+          "normalized": "1 Corinthians 2:10-14",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 5776,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "1 John 4:1",
+          "bookId": "1-john",
+          "order": 62,
+          "ranges": [
+            {
+              "startChapter": 4,
+              "startVerse": 1,
+              "endChapter": 4,
+              "endVerse": 1,
+              "start": 64,
+              "end": 64
+            }
+          ],
+          "normalized": "1 John 4:1",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 6716,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Acts 17:11",
+          "bookId": "acts",
+          "order": 44,
+          "ranges": [
+            {
+              "startChapter": 17,
+              "startVerse": 11,
+              "endChapter": 17,
+              "endVerse": 11,
+              "start": 611,
+              "end": 611
+            }
+          ],
+          "normalized": "Acts 17:11",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 9661,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Galatians 1:11-12",
+          "bookId": "galatians",
+          "order": 48,
+          "ranges": [
+            {
+              "startChapter": 1,
+              "startVerse": 11,
+              "endChapter": 1,
+              "endVerse": 12,
+              "start": 11,
+              "end": 12
+            }
+          ],
+          "normalized": "Galatians 1:11-12",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 12211,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Galatians 1:6-24",
+          "bookId": "galatians",
+          "order": 48,
+          "ranges": [
+            {
+              "startChapter": 1,
+              "startVerse": 6,
+              "endChapter": 1,
+              "endVerse": 24,
+              "start": 6,
+              "end": 24
+            }
+          ],
+          "normalized": "Galatians 1:6-24",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 14262,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Galatians 2:1-10",
+          "bookId": "galatians",
+          "order": 48,
+          "ranges": [
+            {
+              "startChapter": 2,
+              "startVerse": 1,
+              "endChapter": 2,
+              "endVerse": 10,
+              "start": 25,
+              "end": 34
+            }
+          ],
+          "normalized": "Galatians 2:1-10",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 14280,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Acts 9:1-22",
+          "bookId": "acts",
+          "order": 44,
+          "ranges": [
+            {
+              "startChapter": 9,
+              "startVerse": 1,
+              "endChapter": 9,
+              "endVerse": 22,
+              "start": 294,
+              "end": 315
+            }
+          ],
+          "normalized": "Acts 9:1-22",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 14298,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Acts 22:6-21",
+          "bookId": "acts",
+          "order": 44,
+          "ranges": [
+            {
+              "startChapter": 22,
+              "startVerse": 6,
+              "endChapter": 22,
+              "endVerse": 21,
+              "start": 787,
+              "end": 802
+            }
+          ],
+          "normalized": "Acts 22:6-21",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 14311,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Acts 26:12-23",
+          "bookId": "acts",
+          "order": 44,
+          "ranges": [
+            {
+              "startChapter": 26,
+              "startVerse": 12,
+              "endChapter": 26,
+              "endVerse": 23,
+              "start": 912,
+              "end": 923
+            }
+          ],
+          "normalized": "Acts 26:12-23",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 14325,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Ephesians 3:1-12",
+          "bookId": "ephesians",
+          "order": 49,
+          "ranges": [
+            {
+              "startChapter": 3,
+              "startVerse": 1,
+              "endChapter": 3,
+              "endVerse": 12,
+              "start": 46,
+              "end": 57
+            }
+          ],
+          "normalized": "Ephesians 3:1-12",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 14340,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "1 Corinthians 15:1-11",
+          "bookId": "1-corinthians",
+          "order": 46,
+          "ranges": [
+            {
+              "startChapter": 15,
+              "startVerse": 1,
+              "endChapter": 15,
+              "endVerse": 11,
+              "start": 356,
+              "end": 366
+            }
+          ],
+          "normalized": "1 Corinthians 15:1-11",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 14358,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "1 Corinthians 2:6-16",
+          "bookId": "1-corinthians",
+          "order": 46,
+          "ranges": [
+            {
+              "startChapter": 2,
+              "startVerse": 6,
+              "endChapter": 2,
+              "endVerse": 16,
+              "start": 37,
+              "end": 47
+            }
+          ],
+          "normalized": "1 Corinthians 2:6-16",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 14474,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "John 14:15-26",
+          "bookId": "john",
+          "order": 43,
+          "ranges": [
+            {
+              "startChapter": 14,
+              "startVerse": 15,
+              "endChapter": 14,
+              "endVerse": 26,
+              "start": 639,
+              "end": 650
+            }
+          ],
+          "normalized": "John 14:15-26",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 14496,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "John 16:7-15",
+          "bookId": "john",
+          "order": 43,
+          "ranges": [
+            {
+              "startChapter": 16,
+              "startVerse": 7,
+              "endChapter": 16,
+              "endVerse": 15,
+              "start": 689,
+              "end": 697
+            }
+          ],
+          "normalized": "John 16:7-15",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 14511,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Luke 24:44-49",
+          "bookId": "luke",
+          "order": 42,
+          "ranges": [
+            {
+              "startChapter": 24,
+              "startVerse": 44,
+              "endChapter": 24,
+              "endVerse": 49,
+              "start": 1142,
+              "end": 1147
+            }
+          ],
+          "normalized": "Luke 24:44-49",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 14525,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Ephesians 1:15-23",
+          "bookId": "ephesians",
+          "order": 49,
+          "ranges": [
+            {
+              "startChapter": 1,
+              "startVerse": 15,
+              "endChapter": 1,
+              "endVerse": 23,
+              "start": 15,
+              "end": 23
+            }
+          ],
+          "normalized": "Ephesians 1:15-23",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 14540,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Ephesians 3:14-21",
+          "bookId": "ephesians",
+          "order": 49,
+          "ranges": [
+            {
+              "startChapter": 3,
+              "startVerse": 14,
+              "endChapter": 3,
+              "endVerse": 21,
+              "start": 59,
+              "end": 66
+            }
+          ],
+          "normalized": "Ephesians 3:14-21",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 14559,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "2 Peter 1:16-21",
+          "bookId": "2-peter",
+          "order": 61,
+          "ranges": [
+            {
+              "startChapter": 1,
+              "startVerse": 16,
+              "endChapter": 1,
+              "endVerse": 21,
+              "start": 16,
+              "end": 21
+            }
+          ],
+          "normalized": "2 Peter 1:16-21",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 14578,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Deuteronomy 13:1-5",
+          "bookId": "deuteronomy",
+          "order": 5,
+          "ranges": [
+            {
+              "startChapter": 13,
+              "startVerse": 1,
+              "endChapter": 13,
+              "endVerse": 5,
+              "start": 381,
+              "end": 385
+            }
+          ],
+          "normalized": "Deuteronomy 13:1-5",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 14674,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Deuteronomy 18:20-22",
+          "bookId": "deuteronomy",
+          "order": 5,
+          "ranges": [
+            {
+              "startChapter": 18,
+              "startVerse": 20,
+              "endChapter": 18,
+              "endVerse": 22,
+              "start": 512,
+              "end": 514
+            }
+          ],
+          "normalized": "Deuteronomy 18:20-22",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 14694,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Jeremiah 23:9-32",
+          "bookId": "jeremiah",
+          "order": 24,
+          "ranges": [
+            {
+              "startChapter": 23,
+              "startVerse": 9,
+              "endChapter": 23,
+              "endVerse": 32,
+              "start": 547,
+              "end": 570
+            }
+          ],
+          "normalized": "Jeremiah 23:9-32",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 14716,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Matthew 7:15-23",
+          "bookId": "matthew",
+          "order": 40,
+          "ranges": [
+            {
+              "startChapter": 7,
+              "startVerse": 15,
+              "endChapter": 7,
+              "endVerse": 23,
+              "start": 187,
+              "end": 195
+            }
+          ],
+          "normalized": "Matthew 7:15-23",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 14734,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Matthew 24:4-5",
+          "bookId": "matthew",
+          "order": 40,
+          "ranges": [
+            {
+              "startChapter": 24,
+              "startVerse": 4,
+              "endChapter": 24,
+              "endVerse": 5,
+              "start": 817,
+              "end": 818
+            }
+          ],
+          "normalized": "Matthew 24:4-5",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 14751,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "1 Thessalonians 5:19-22",
+          "bookId": "1-thessalonians",
+          "order": 52,
+          "ranges": [
+            {
+              "startChapter": 5,
+              "startVerse": 19,
+              "endChapter": 5,
+              "endVerse": 22,
+              "start": 80,
+              "end": 83
+            }
+          ],
+          "normalized": "1 Thessalonians 5:19-22",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 14767,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "1 John 4:1-6",
+          "bookId": "1-john",
+          "order": 62,
+          "ranges": [
+            {
+              "startChapter": 4,
+              "startVerse": 1,
+              "endChapter": 4,
+              "endVerse": 6,
+              "start": 64,
+              "end": 69
+            }
+          ],
+          "normalized": "1 John 4:1-6",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 14792,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "2 Corinthians 11:1-15",
+          "bookId": "2-corinthians",
+          "order": 47,
+          "ranges": [
+            {
+              "startChapter": 11,
+              "startVerse": 1,
+              "endChapter": 11,
+              "endVerse": 15,
+              "start": 190,
+              "end": 204
+            }
+          ],
+          "normalized": "2 Corinthians 11:1-15",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 14806,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Nehemiah 8:1-8",
+          "bookId": "nehemiah",
+          "order": 16,
+          "ranges": [
+            {
+              "startChapter": 8,
+              "startVerse": 1,
+              "endChapter": 8,
+              "endVerse": 8,
+              "start": 198,
+              "end": 205
+            }
+          ],
+          "normalized": "Nehemiah 8:1-8",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 14913,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Luke 24:25-32",
+          "bookId": "luke",
+          "order": 42,
+          "ranges": [
+            {
+              "startChapter": 24,
+              "startVerse": 25,
+              "endChapter": 24,
+              "endVerse": 32,
+              "start": 1123,
+              "end": 1130
+            }
+          ],
+          "normalized": "Luke 24:25-32",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 14929,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Acts 17:10-12",
+          "bookId": "acts",
+          "order": 44,
+          "ranges": [
+            {
+              "startChapter": 17,
+              "startVerse": 10,
+              "endChapter": 17,
+              "endVerse": 12,
+              "start": 610,
+              "end": 612
+            }
+          ],
+          "normalized": "Acts 17:10-12",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 14944,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Acts 18:24-28",
+          "bookId": "acts",
+          "order": 44,
+          "ranges": [
+            {
+              "startChapter": 18,
+              "startVerse": 24,
+              "endChapter": 18,
+              "endVerse": 28,
+              "start": 658,
+              "end": 662
+            }
+          ],
+          "normalized": "Acts 18:24-28",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 14959,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "2 Timothy 2:14-19",
+          "bookId": "2-timothy",
+          "order": 55,
+          "ranges": [
+            {
+              "startChapter": 2,
+              "startVerse": 14,
+              "endChapter": 2,
+              "endVerse": 19,
+              "start": 32,
+              "end": 37
+            }
+          ],
+          "normalized": "2 Timothy 2:14-19",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 14974,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "2 Timothy 3:14-17",
+          "bookId": "2-timothy",
+          "order": 55,
+          "ranges": [
+            {
+              "startChapter": 3,
+              "startVerse": 14,
+              "endChapter": 3,
+              "endVerse": 17,
+              "start": 58,
+              "end": 61
+            }
+          ],
+          "normalized": "2 Timothy 3:14-17",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 14993,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "2 Peter 3:14-18",
+          "bookId": "2-peter",
+          "order": 61,
+          "ranges": [
+            {
+              "startChapter": 3,
+              "startVerse": 14,
+              "endChapter": 3,
+              "endVerse": 18,
+              "start": 57,
+              "end": 61
+            }
+          ],
+          "normalized": "2 Peter 3:14-18",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 15012,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Galatians 1:6-10",
+          "bookId": "galatians",
+          "order": 48,
+          "ranges": [
+            {
+              "startChapter": 1,
+              "startVerse": 6,
+              "endChapter": 1,
+              "endVerse": 10,
+              "start": 6,
+              "end": 10
+            }
+          ],
+          "normalized": "Galatians 1:6-10",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 15106,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Galatians 3:1-14",
+          "bookId": "galatians",
+          "order": 48,
+          "ranges": [
+            {
+              "startChapter": 3,
+              "startVerse": 1,
+              "endChapter": 3,
+              "endVerse": 14,
+              "start": 46,
+              "end": 59
+            }
+          ],
+          "normalized": "Galatians 3:1-14",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 15124,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Colossians 2:4-23",
+          "bookId": "colossians",
+          "order": 51,
+          "ranges": [
+            {
+              "startChapter": 2,
+              "startVerse": 4,
+              "endChapter": 2,
+              "endVerse": 23,
+              "start": 33,
+              "end": 52
+            }
+          ],
+          "normalized": "Colossians 2:4-23",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 15142,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "1 Timothy 4:1-16",
+          "bookId": "1-timothy",
+          "order": 54,
+          "ranges": [
+            {
+              "startChapter": 4,
+              "startVerse": 1,
+              "endChapter": 4,
+              "endVerse": 16,
+              "start": 52,
+              "end": 67
+            }
+          ],
+          "normalized": "1 Timothy 4:1-16",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 15161,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "2 Timothy 4:1-5",
+          "bookId": "2-timothy",
+          "order": 55,
+          "ranges": [
+            {
+              "startChapter": 4,
+              "startVerse": 1,
+              "endChapter": 4,
+              "endVerse": 5,
+              "start": 62,
+              "end": 66
+            }
+          ],
+          "normalized": "2 Timothy 4:1-5",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 15179,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Titus 1:9-16",
+          "bookId": "titus",
+          "order": 56,
+          "ranges": [
+            {
+              "startChapter": 1,
+              "startVerse": 9,
+              "endChapter": 1,
+              "endVerse": 16,
+              "start": 9,
+              "end": 16
+            }
+          ],
+          "normalized": "Titus 1:9-16",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 15196,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Jude 1:3-19",
+          "bookId": "jude",
+          "order": 65,
+          "ranges": [
+            {
+              "startChapter": 1,
+              "startVerse": 3,
+              "endChapter": 1,
+              "endVerse": 19,
+              "start": 3,
+              "end": 19
+            }
+          ],
+          "normalized": "Jude 1:3-19",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 15210,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "James 3:1-18",
+          "bookId": "james",
+          "order": 59,
+          "ranges": [
+            {
+              "startChapter": 3,
+              "startVerse": 1,
+              "endChapter": 3,
+              "endVerse": 18,
+              "start": 54,
+              "end": 71
+            }
+          ],
+          "normalized": "James 3:1-18",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 15305,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Acts 20:17-35",
+          "bookId": "acts",
+          "order": 44,
+          "ranges": [
+            {
+              "startChapter": 20,
+              "startVerse": 17,
+              "endChapter": 20,
+              "endVerse": 35,
+              "start": 720,
+              "end": 738
+            }
+          ],
+          "normalized": "Acts 20:17-35",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 15319,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "1 Peter 5:1-4",
+          "bookId": "1-peter",
+          "order": 60,
+          "ranges": [
+            {
+              "startChapter": 5,
+              "startVerse": 1,
+              "endChapter": 5,
+              "endVerse": 4,
+              "start": 92,
+              "end": 95
+            }
+          ],
+          "normalized": "1 Peter 5:1-4",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 15334,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "1 Timothy 3:1-7",
+          "bookId": "1-timothy",
+          "order": 54,
+          "ranges": [
+            {
+              "startChapter": 3,
+              "startVerse": 1,
+              "endChapter": 3,
+              "endVerse": 7,
+              "start": 36,
+              "end": 42
+            }
+          ],
+          "normalized": "1 Timothy 3:1-7",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 15349,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Titus 2:1-15",
+          "bookId": "titus",
+          "order": 56,
+          "ranges": [
+            {
+              "startChapter": 2,
+              "startVerse": 1,
+              "endChapter": 2,
+              "endVerse": 15,
+              "start": 17,
+              "end": 31
+            }
+          ],
+          "normalized": "Titus 2:1-15",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 15366,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Ephesians 4:11-16",
+          "bookId": "ephesians",
+          "order": 49,
+          "ranges": [
+            {
+              "startChapter": 4,
+              "startVerse": 11,
+              "endChapter": 4,
+              "endVerse": 16,
+              "start": 77,
+              "end": 82
+            }
+          ],
+          "normalized": "Ephesians 4:11-16",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 15380,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Romans 12:1-2",
+          "bookId": "romans",
+          "order": 45,
+          "ranges": [
+            {
+              "startChapter": 12,
+              "startVerse": 1,
+              "endChapter": 12,
+              "endVerse": 2,
+              "start": 316,
+              "end": 317
+            }
+          ],
+          "normalized": "Romans 12:1-2",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 15483,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "John 8:31-32",
+          "bookId": "john",
+          "order": 43,
+          "ranges": [
+            {
+              "startChapter": 8,
+              "startVerse": 31,
+              "endChapter": 8,
+              "endVerse": 32,
+              "start": 368,
+              "end": 369
+            }
+          ],
+          "normalized": "John 8:31-32",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 15498,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "John 17:17",
+          "bookId": "john",
+          "order": 43,
+          "ranges": [
+            {
+              "startChapter": 17,
+              "startVerse": 17,
+              "endChapter": 17,
+              "endVerse": 17,
+              "start": 732,
+              "end": 732
+            }
+          ],
+          "normalized": "John 17:17",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 15512,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Hebrews 5:11-14",
+          "bookId": "hebrews",
+          "order": 58,
+          "ranges": [
+            {
+              "startChapter": 5,
+              "startVerse": 11,
+              "endChapter": 5,
+              "endVerse": 14,
+              "start": 78,
+              "end": 81
+            }
+          ],
+          "normalized": "Hebrews 5:11-14",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 15524,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "James 1:19-25",
+          "bookId": "james",
+          "order": 59,
+          "ranges": [
+            {
+              "startChapter": 1,
+              "startVerse": 19,
+              "endChapter": 1,
+              "endVerse": 25,
+              "start": 19,
+              "end": 25
+            }
+          ],
+          "normalized": "James 1:19-25",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 15541,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "Colossians 1:9-14",
+          "bookId": "colossians",
+          "order": 51,
+          "ranges": [
+            {
+              "startChapter": 1,
+              "startVerse": 9,
+              "endChapter": 1,
+              "endVerse": 14,
+              "start": 9,
+              "end": 14
+            }
+          ],
+          "normalized": "Colossians 1:9-14",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 15556,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        },
+        {
+          "original": "2 Corinthians 3:12-18",
+          "bookId": "2-corinthians",
+          "order": 47,
+          "ranges": [
+            {
+              "startChapter": 3,
+              "startVerse": 12,
+              "endChapter": 3,
+              "endVerse": 18,
+              "start": 53,
+              "end": 59
+            }
+          ],
+          "normalized": "2 Corinthians 3:12-18",
+          "source": "content/publications/message-002/essay.html",
+          "line": 1,
+          "offset": 15575,
+          "relationship": "detected",
+          "approval": "editorial-review-required"
+        }
+      ]
+    },
+    {
+      "id": "song-001",
+      "url": "publications/song-001/",
+      "title": "The Word Is Alive",
+      "kind": "song",
+      "topics": [
+        "Scripture",
+        "transformation"
+      ],
+      "categories": [
+        "Worship"
+      ],
+      "formats": {
+        "audio": false,
+        "pdf": false,
+        "video": false,
+        "study": false
+      },
+      "references": []
+    }
+  ]
+}

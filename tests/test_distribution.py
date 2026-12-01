@@ -92,8 +92,10 @@ class DistributionTests(unittest.TestCase):
             (site/"tools").mkdir()
             (site/"content").mkdir()
             (site/"assets").mkdir()
-            for name in ("distribution.mjs", "publications.mjs"):
+            for name in ("distribution.mjs", "publications.mjs", "scripture.mjs"):
                 shutil.copy2(ROOT/"tools"/name, site/"tools"/name)
+            shutil.copy2(ROOT/"content/biblical-books.json", site/"content/biblical-books.json")
+            shutil.copy2(ROOT/"content/translations.json", site/"content/translations.json")
             shutil.copy2(ROOT/"content/feed-config.json", site/"content/feed-config.json")
             (site/"package.json").write_text('{"type":"module"}')
             (site/"assets/audio.mp3").write_bytes(b"ID3fixture")
@@ -134,8 +136,11 @@ class DistributionTests(unittest.TestCase):
             source.mkdir(parents=True)
             private = site/".news-private"
             private.mkdir()
-            for name in ("social-art.py", "artwork-records.mjs", "publications.mjs"):
+            for name in ("social-art.py", "artwork-records.mjs", "publications.mjs", "scripture.mjs"):
                 shutil.copy2(ROOT/"tools"/name, site/"tools"/name)
+            shutil.copy2(ROOT/"content/biblical-books.json", site/"content/biblical-books.json")
+            (site/"content").mkdir(exist_ok=True)
+            shutil.copy2(ROOT/"content/translations.json", site/"content/translations.json")
             for name in ("DejaVuSerif.ttf", "DejaVuSans.ttf"):
                 shutil.copy2(ROOT/"tools/fonts"/name, site/"tools/fonts"/name)
             shutil.copy2(ROOT/"assets/ministry-logo.webp", site/"assets/ministry-logo.webp")
@@ -203,8 +208,11 @@ class DistributionTests(unittest.TestCase):
             source = site/"content/publications/message-003"
             source.mkdir(parents=True)
             shutil.copy2(ROOT/"tools/social-art.py", site/"tools/social-art.py")
-            for name in ("artwork-records.mjs", "publications.mjs"):
+            for name in ("artwork-records.mjs", "publications.mjs", "scripture.mjs"):
                 shutil.copy2(ROOT/"tools"/name, site/"tools"/name)
+            shutil.copy2(ROOT/"content/biblical-books.json", site/"content/biblical-books.json")
+            (site/"content").mkdir(exist_ok=True)
+            shutil.copy2(ROOT/"content/translations.json", site/"content/translations.json")
             for name in ("DejaVuSerif.ttf", "DejaVuSans.ttf"):
                 shutil.copy2(ROOT/"tools/fonts"/name, site/"tools/fonts"/name)
             (site/"package.json").write_text('{"type":"module"}')
@@ -258,8 +266,10 @@ class DistributionTests(unittest.TestCase):
             (site/"assets").mkdir()
             (site/"content").mkdir()
             (site/"feeds").mkdir()
-            for name in ("publications.mjs", "distribution.mjs"):
+            for name in ("publications.mjs", "distribution.mjs", "scripture.mjs"):
                 shutil.copy2(ROOT/"tools"/name, site/"tools"/name)
+            shutil.copy2(ROOT/"content/biblical-books.json", site/"content/biblical-books.json")
+            shutil.copy2(ROOT/"content/translations.json", site/"content/translations.json")
             (site/"package.json").write_text('{"type":"module"}')
             # A disposable blank PNG verifies actual dimensions without adding artwork to the site.
             width = height = 1400

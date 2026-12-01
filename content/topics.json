@@ -1,0 +1,34 @@
+{
+  "topics": [
+    {
+      "id": "divine-revelation",
+      "name": "divine revelation",
+      "parents": [],
+      "approved": true
+    },
+    {
+      "id": "revelation",
+      "name": "revelation",
+      "parents": [],
+      "approved": true
+    },
+    {
+      "id": "scripture",
+      "name": "Scripture",
+      "parents": [],
+      "approved": true
+    },
+    {
+      "id": "the-gospel",
+      "name": "the gospel",
+      "parents": [],
+      "approved": true
+    },
+    {
+      "id": "transformation",
+      "name": "transformation",
+      "parents": [],
+      "approved": true
+    }
+  ]
+}

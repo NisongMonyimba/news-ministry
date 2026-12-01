@@ -152,7 +152,8 @@ class SiteQualityTests(unittest.TestCase):
         self.assertIn(f"{len(catalog)} PUBLISHED RESOURCES", home)
         tree = ElementTree.parse(ROOT / "sitemap.xml")
         urls = {node.text for node in tree.findall(".//{*}loc")}
-        expected = {BASE} | {BASE + name + "/" for name in ("teachings", "bible-studies", "audio-sermons", "worship", "resources", "videos", "subscribe", "about")} | {BASE + entry["url"] for entry in catalog}
+        research = json.loads((ROOT / "content/research-pages.json").read_text())
+        expected = {BASE} | {BASE + name + "/" for name in ("teachings", "bible-studies", "audio-sermons", "worship", "resources", "videos", "subscribe", "about")} | {BASE + entry["url"] for entry in catalog} | {BASE + path for path in research}
         self.assertEqual(urls, expected)
         robots = (ROOT / "robots.txt").read_text()
         self.assertIn(BASE + "sitemap.xml", robots)

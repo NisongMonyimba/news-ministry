@@ -1,0 +1,28 @@
+{
+  "message-001": [
+    {
+      "id": "message-002",
+      "reason": "Editorially related publication",
+      "rank": 0
+    },
+    {
+      "id": "song-001",
+      "reason": "Editorially related publication",
+      "rank": 0
+    }
+  ],
+  "message-002": [
+    {
+      "id": "message-001",
+      "reason": "Editorially related publication",
+      "rank": 0
+    }
+  ],
+  "song-001": [
+    {
+      "id": "message-001",
+      "reason": "Editorially related publication",
+      "rank": 0
+    }
+  ]
+}

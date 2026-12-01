@@ -1,0 +1,48 @@
+[
+  {
+    "id": "divine-revelation",
+    "name": "divine revelation",
+    "parents": [],
+    "approved": true,
+    "publications": [
+      "message-002"
+    ]
+  },
+  {
+    "id": "revelation",
+    "name": "revelation",
+    "parents": [],
+    "approved": true,
+    "publications": [
+      "message-001"
+    ]
+  },
+  {
+    "id": "scripture",
+    "name": "Scripture",
+    "parents": [],
+    "approved": true,
+    "publications": [
+      "message-001",
+      "song-001"
+    ]
+  },
+  {
+    "id": "the-gospel",
+    "name": "the gospel",
+    "parents": [],
+    "approved": true,
+    "publications": [
+      "message-002"
+    ]
+  },
+  {
+    "id": "transformation",
+    "name": "transformation",
+    "parents": [],
+    "approved": true,
+    "publications": [
+      "song-001"
+    ]
+  }
+]
