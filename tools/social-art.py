@@ -1,5 +1,8 @@
 """Deterministic NEWS artwork from approved public publication metadata."""
 import json
+import io
+import re
+import subprocess
 import sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageOps
@@ -9,8 +12,8 @@ SIZES = {"landscape": (1200, 630), "square": (1080, 1080), "portrait": (1080, 13
 PLUM = "#351c2c"
 GOLD = "#d9ad56"
 PAPER = "#faf5ea"
-FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf"
-SANS = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+FONT = str(ROOT / "tools/fonts/DejaVuSerif.ttf")
+SANS = str(ROOT / "tools/fonts/DejaVuSans.ttf")
 
 
 def font(path, size):
@@ -31,16 +34,35 @@ def lines(draw, text, face, width):
     return result
 
 
-def render(record, kind, output):
+def public_asset(path):
+    if not isinstance(path, str) or not re.fullmatch(r"assets/[A-Za-z0-9_./-]+", path) or any(part in (".", "..") for part in Path(path).parts):
+        raise ValueError(f"Unapproved artwork path: {path}")
+    asset_root = ROOT / "assets"
+    source = ROOT / path
+    if not source.is_file() or not source.resolve().is_relative_to(asset_root.resolve()) or not asset_root.resolve().is_relative_to(ROOT):
+        raise ValueError(f"Artwork source outside authorized public assets: {path}")
+    return source
+
+
+def safe_output(record_id, kind):
+    if not re.fullmatch(r"(?:message|song|study|video)-\d{3}", record_id) or kind not in SIZES:
+        raise ValueError("Invalid artwork destination")
+    base = ROOT / "social-art"
+    output = base / record_id / f"{kind}.png"
+    for path in (base, output.parent, output):
+        if path.is_symlink() or (path.exists() and not path.resolve().is_relative_to(ROOT)):
+            raise ValueError(f"Artwork destination outside repository: {path}")
+    return output
+
+
+def render(record, kind):
     width, height = SIZES[kind]
     image = Image.new("RGB", (width, height), PLUM)
     draw = ImageDraw.Draw(image)
     margin = round(width * .07)
     draw.rectangle((margin, round(height*.09), margin+92, round(height*.09)+5), fill=GOLD)
-    art_path = record.get("artwork", {}).get("path") or record.get("thumbnail", {}).get("path") or "assets/ministry-logo.webp"
-    if not art_path.startswith("assets/") or ".." in Path(art_path).parts:
-        raise ValueError(f"Unapproved artwork path: {art_path}")
-    source = Image.open(ROOT / art_path).convert("RGB")
+    art_path = (record.get("artwork") or {}).get("path") or (record.get("thumbnail") or {}).get("path") or "assets/ministry-logo.webp"
+    source = Image.open(public_asset(art_path)).convert("RGB")
     if kind in ("landscape", "youtube"):
         art_size = (round(width*.39), round(height*.76))
         art_x = width - margin - art_size[0]
@@ -72,24 +94,36 @@ def render(record, kind, output):
     if reference:
         draw.text((margin, min(y+20, height-110)), reference, font=font(SANS, round(width*.022)), fill=GOLD)
     draw.text((margin, height-round(height*.09)), "NEWS  •  APPROVED PUBLICATION", font=font(SANS, round(width*.018)), fill=PAPER)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    image.save(output, format="PNG", optimize=False)
+    data = io.BytesIO()
+    image.save(data, format="PNG", optimize=False)
+    return data.getvalue()
 
 
 def main():
-    records = [json.loads(path.read_text()) for path in sorted((ROOT/"content/publications").glob("*/publication.json"))]
-    records = [p for p in records if p.get("status") == "published" and p.get("approved") is True]
-    requested = sys.argv[1] if len(sys.argv) > 1 else None
-    if requested and requested not in {p["id"] for p in records}:
-        raise SystemExit(f"Approved published resource not found: {requested}")
+    args = sys.argv[1:]
+    check = "--check" in args
+    args = [arg for arg in args if arg != "--check"]
+    if len(args) > 1:
+        raise SystemExit("Usage: social-art.py [--check] [publication-id]")
+    requested = args[0] if args else None
+    command = ["node", str(ROOT / "tools/artwork-records.mjs")]
+    if requested:
+        command.append(requested)
+    records = json.loads(subprocess.run(command, check=True, capture_output=True, text=True).stdout)
     for record in records:
-        if requested and record["id"] != requested:
-            continue
         for kind in SIZES:
             if kind == "scripture" and not record.get("scriptureQuote"):
                 continue
-            render(record, kind, ROOT/"social-art"/record["id"]/f"{kind}.png")
-    print("Generated approved social artwork.")
+            output = safe_output(record["id"], kind)
+            data = render(record, kind)
+            if check:
+                if not output.is_file() or output.read_bytes() != data:
+                    raise ValueError(f"Stale or missing approved artwork: {output.relative_to(ROOT)}")
+            else:
+                output.parent.mkdir(parents=True, exist_ok=True)
+                safe_output(record["id"], kind)
+                output.write_bytes(data)
+    print("Approved social artwork verified." if check else "Generated approved social artwork.")
 
 
 if __name__ == "__main__":

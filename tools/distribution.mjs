@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync, existsSync, statSync, mkdirSync, unlinkSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { root, base, escape as e } from './publications.mjs';
+import { root, base, escape as e, resourcePath } from './publications.mjs';
 
 export const feedGroups = {
   all: ['All published NEWS resources', () => true],
@@ -34,16 +34,17 @@ export function collectionSchema(name, title, summary, items) {
 export function mime(path) { return path.endsWith('.ogg') ? 'audio/ogg' : path.endsWith('.m4a') ? 'audio/mp4' : path.endsWith('.wav') ? 'audio/wav' : 'audio/mpeg'; }
 export function generateFeeds(records) {
   const dir = resolve(root, 'feeds'); mkdirSync(dir, { recursive: true });
-  const { updatedAt: updated } = JSON.parse(readFileSync(resolve(root, 'content/feed-config.json'), 'utf8'));
+  const { updatedAt: updated, author, authorApproved } = JSON.parse(readFileSync(resolve(root, 'content/feed-config.json'), 'utf8'));
   if (typeof updated !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(updated) || Number.isNaN(Date.parse(updated))) throw new Error('content/feed-config.json needs an actual UTC feed update timestamp.');
+  if (authorApproved !== true || author !== org.name) throw new Error('Atom feeds require an explicitly approved NEWS institutional author.');
   for (const [key, [label, filter]] of Object.entries(feedGroups)) {
     const items = records.filter(filter);
     const description = `Approved ${label.toLowerCase()} from Nazarite Early World Synagogue (NEWS).`;
-    const rss = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>NEWS: ${xml(label)}</title><link>${xml(base)}</link><description>${xml(description)}</description><language>en</language><atom:link href="${xml(abs(`feeds/${key}.rss.xml`))}" rel="self" type="application/rss+xml"/>${items.map(p => `<item><title>${xml(p.title)}</title><link>${xml(abs(p.url))}</link><guid isPermaLink="true">${xml(abs(p.url))}</guid><description>${xml(p.audio?.length && !p.completeSermon ? 'Original sermon excerpt. ' + p.summary : p.summary)}</description>${p.publishedAtInstant ? `<pubDate>${new Date(p.publishedAtInstant).toUTCString()}</pubDate>` : ''}${p.audio?.[0] ? `<enclosure url="${xml(abs(p.audio[0]))}" length="${statSync(resolve(root, p.audio[0])).size}" type="${mime(p.audio[0])}"/>` : ''}</item>`).join('')}</channel></rss>\n`;
+    const rss = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>NEWS: ${xml(label)}</title><link>${xml(base)}</link><description>${xml(description)}</description><language>en</language><atom:link href="${xml(abs(`feeds/${key}.rss.xml`))}" rel="self" type="application/rss+xml"/>${items.map(p => `<item><title>${xml(p.title)}</title><link>${xml(abs(p.url))}</link><guid isPermaLink="true">${xml(abs(p.url))}</guid><description>${xml(p.audio?.length && p.recordingClassification === 'excerpt' ? 'Original sermon excerpt. ' + p.summary : p.audio?.length && p.recordingClassification !== 'complete_sermon' ? 'Original sermon recording. ' + p.summary : p.summary)}</description>${p.publishedAtInstant ? `<pubDate>${new Date(p.publishedAtInstant).toUTCString()}</pubDate>` : ''}${p.audio?.[0] ? `<enclosure url="${xml(abs(p.audio[0]))}" length="${statSync(resolve(root, p.audio[0])).size}" type="${mime(p.audio[0])}"/>` : ''}</item>`).join('')}</channel></rss>\n`;
     writeFileSync(resolve(dir, `${key}.rss.xml`), rss);
     // Atom entry updated is mandatory. Undated records are deliberately omitted.
     const dated = items.filter(p => p.publishedAtInstant);
-    const atom = `<?xml version="1.0" encoding="UTF-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom"><id>${xml(abs(`feeds/${key}.atom.xml`))}</id><title>NEWS: ${xml(label)}</title><subtitle>${xml(description)}</subtitle><link href="${xml(abs(`feeds/${key}.atom.xml`))}" rel="self"/><link href="${xml(base)}"/><updated>${new Date(updated).toISOString()}</updated>${dated.map(p => `<entry><id>${xml(abs(p.url))}</id><title>${xml(p.title)}</title><link href="${xml(abs(p.url))}"/><summary>${xml(p.summary)}</summary><updated>${p.publishedAtInstant}</updated><published>${p.publishedAtInstant}</published></entry>`).join('')}</feed>\n`;
+    const atom = `<?xml version="1.0" encoding="UTF-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom"><id>${xml(abs(`feeds/${key}.atom.xml`))}</id><title>NEWS: ${xml(label)}</title><author><name>${xml(author)}</name></author><subtitle>${xml(description)}</subtitle><link href="${xml(abs(`feeds/${key}.atom.xml`))}" rel="self"/><link href="${xml(base)}"/><updated>${new Date(updated).toISOString()}</updated>${dated.map(p => `<entry><id>${xml(abs(p.url))}</id><title>${xml(p.title)}</title><link href="${xml(abs(p.url))}"/><summary>${xml(p.summary)}</summary><updated>${p.publishedAtInstant}</updated><published>${p.publishedAtInstant}</published></entry>`).join('')}</feed>\n`;
     writeFileSync(resolve(dir, `${key}.atom.xml`), atom);
   }
   return Object.keys(feedGroups).length * 2;
@@ -59,19 +60,24 @@ export function podcastIssues(records) {
     if (config.approved !== true) issues.push('Podcast identity requires explicit approval.');
     if (typeof config.explicit !== 'boolean') issues.push('Podcast explicit content classification is required.');
     if (config.artwork?.approved !== true) issues.push('Podcast artwork requires explicit approval.');
-    if (config.artwork && (!/^assets\/[a-zA-Z0-9_.-]+\.(?:png|jpg|jpeg)$/.test(config.artwork.path || '') || !existsSync(resolve(root, config.artwork.path || '')) || config.artwork.width < 1400 || config.artwork.height < 1400 || config.artwork.width > 3000 || config.artwork.width !== config.artwork.height)) issues.push('Podcast artwork must be approved, square, and 1400 to 3000 px.');
+    let artworkPath;
+    if (config.artwork?.path) {
+      try { artworkPath = resourcePath(config.artwork.path, 'artwork', 'podcast', { publicBuild: true }); }
+      catch { issues.push('Podcast artwork must be an authorized public asset.'); }
+    }
+    if (config.artwork && (!/^assets\/[a-zA-Z0-9_.-]+\.(?:png|jpg|jpeg)$/.test(config.artwork.path || '') || !artworkPath || config.artwork.width < 1400 || config.artwork.height < 1400 || config.artwork.width > 3000 || config.artwork.width !== config.artwork.height)) issues.push('Podcast artwork must be approved, square, and 1400 to 3000 px.');
     else if (config.artwork) {
       try {
-        const actual = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0:s=x', resolve(root, config.artwork.path)], { encoding:'utf8' }).trim();
+        const actual = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0:s=x', artworkPath], { encoding:'utf8' }).trim();
         if (actual !== `${config.artwork.width}x${config.artwork.height}`) issues.push('Podcast artwork dimensions do not match the file.');
-      } catch { issues.push('ffprobe is required to verify podcast artwork dimensions.'); }
+      } catch (error) { issues.push(`ffprobe is required to verify podcast artwork dimensions: ${error.message}`); }
     }
   }
-  if (!episodes.length) issues.push('No approved complete sermon episodes are marked podcastEpisode. Existing recordings are short excerpts.');
+  if (!episodes.length) issues.push('No approved complete sermon episodes are marked podcastEpisode. Existing recordings lack confirmed complete sermon classification.');
   const enclosureUrls = episodes.map(p => p.audio?.[0]).filter(Boolean);
   if (new Set(enclosureUrls).size !== enclosureUrls.length) issues.push('Podcast episodes require unique enclosure URLs.');
   for (const p of episodes) {
-    if (!p.completeSermon) issues.push(`${p.id}: confirm the recording is a complete sermon.`);
+    if (p.recordingClassification !== 'complete_sermon') issues.push(`${p.id}: confirm the recording is a complete sermon.`);
     if (!p.publishedAt || !p.publishedAtInstant) issues.push(`${p.id}: actual publication date and UTC timestamp are required.`);
     if (!p.episodeDescription) issues.push(`${p.id}: approved episode description is required.`);
     if (p.explicit === undefined) issues.push(`${p.id}: explicit content classification is required.`);
@@ -84,7 +90,7 @@ export function podcastIssues(records) {
         const measured = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', resolve(root, p.audio[0])], { encoding: 'utf8' }).trim());
         const [h, m, s] = p.audioDuration.split(':').map(Number);
         if (!Number.isFinite(measured) || Math.abs(measured - (h * 3600 + m * 60 + s)) > 2) issues.push(`${p.id}: audio duration does not match ffprobe.`);
-      } catch { issues.push(`${p.id}: ffprobe is required to verify audio duration.`); }
+      } catch (error) { issues.push(`${p.id}: ffprobe is required to verify audio duration: ${error.message}`); }
     }
   }
   return { issues, episodes };

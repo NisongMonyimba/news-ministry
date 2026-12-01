@@ -10,7 +10,7 @@ Each public publication has `content/publications/<id>/publication.json` and opt
 
 Required fields: `id`, `number`, `kind`, `title`, `summary`, `status`, `approved`, and `url`. A published entry also needs approved `writtenMessage`, `essay`, `lyrics`, or `transcription`. IDs and URLs are permanent. Use `message-003`, `song-002`, `study-001`, or `video-001` and a matching `MESSAGE 003` style number.
 
-Optional fields: `subtitle`, `speaker`, `recordedAt`, `publishedAt`, `primaryScripture`, `additionalScriptures`, `categories`, `topics`, `artwork`, `audio`, `transcription`, `writtenMessage`, `essay`, `pdf`, `infographic`, `thumbnail`, `youtube`, `lyrics`, `worshipAudio`, `reflectionQuestions`, `related`, `sourceNote`, `label`, `action`, and `legacyUrl`. Dates use `YYYY-MM-DD` only when known. Scripture references use a form such as `Galatians 1:11-12`. Omit unknown fields. Optional sections appear only when supplied resources exist.
+Optional fields: `subtitle`, `speaker`, `recordedAt`, `publishedAt`, `primaryScripture`, `additionalScriptures`, `categories`, `topics`, `artwork`, `audio`, `recordingClassification`, `transcription`, `writtenMessage`, `essay`, `pdf`, `infographic`, `thumbnail`, `youtube`, `lyrics`, `worshipAudio`, `reflectionQuestions`, `related`, `sourceNote`, `label`, `action`, and `legacyUrl`. Use `excerpt`, `complete_sermon`, or `unknown` for recording classification only when supported by review. Dates use `YYYY-MM-DD` only when known. Scripture references use a form such as `Galatians 1:11-12`. Omit unknown fields. Optional sections appear only when supplied resources exist.
 
 Example format, not a NEWS sermon:
 

@@ -1,5 +1,4 @@
 import hashlib
-import importlib.util
 import json
 import shutil
 import struct
@@ -87,6 +86,95 @@ class DistributionTests(unittest.TestCase):
                 self.assertEqual(item.find("pubDate") is not None, bool(record.get("publishedAtInstant")))
                 self.assertEqual(item.findtext("guid") in atom_ids, bool(record.get("publishedAtInstant")))
 
+    def test_disposable_atom_required_elements_and_recording_labels(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            site = Path(tmp)
+            (site/"tools").mkdir()
+            (site/"content").mkdir()
+            (site/"assets").mkdir()
+            for name in ("distribution.mjs", "publications.mjs"):
+                shutil.copy2(ROOT/"tools"/name, site/"tools"/name)
+            shutil.copy2(ROOT/"content/feed-config.json", site/"content/feed-config.json")
+            (site/"package.json").write_text('{"type":"module"}')
+            (site/"assets/audio.mp3").write_bytes(b"ID3fixture")
+            records = [
+                {"id":"message-003", "url":"publications/message-003/", "title":"Dated fixture", "summary":"Dated summary", "kind":"sermon", "audio":["assets/audio.mp3"], "recordingClassification":"unknown", "publishedAtInstant":"2025-01-02T12:00:00Z"},
+                {"id":"message-004", "url":"publications/message-004/", "title":"Undated fixture", "summary":"Undated summary", "kind":"sermon", "audio":["assets/audio.mp3"], "recordingClassification":"excerpt"},
+            ]
+            script = "import {generateFeeds} from './tools/distribution.mjs'; generateFeeds(JSON.parse(process.argv[1]));"
+            result = subprocess.run(["node", "--input-type=module", "-e", script, json.dumps(records)], cwd=site, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            atom = ET.parse(site/"feeds/all.atom.xml").getroot()
+            ns = "{http://www.w3.org/2005/Atom}"
+            for field in ("id", "title", "updated", "author"):
+                self.assertIsNotNone(atom.find(ns+field), field)
+            self.assertEqual(atom.findtext(f"{ns}author/{ns}name"), "Nazarite Early World Synagogue (NEWS)")
+            entries = atom.findall(ns+"entry")
+            self.assertEqual(len(entries), 1)
+            for field in ("id", "title", "updated", "published", "link", "summary"):
+                self.assertIsNotNone(entries[0].find(ns+field), field)
+            self.assertEqual(entries[0].findtext(ns+"updated"), "2025-01-02T12:00:00Z")
+            rss = ET.parse(site/"feeds/all.rss.xml")
+            descriptions = [item.findtext("description") for item in rss.findall("./channel/item")]
+            self.assertTrue(descriptions[0].startswith("Original sermon recording."))
+            self.assertTrue(descriptions[1].startswith("Original sermon excerpt."))
+            config = json.loads((site/"content/feed-config.json").read_text())
+            config["authorApproved"] = False
+            (site/"content/feed-config.json").write_text(json.dumps(config))
+            rejected = subprocess.run(["node", "--input-type=module", "-e", script, json.dumps(records)], cwd=site, capture_output=True, text=True)
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertIn("explicitly approved NEWS institutional author", rejected.stderr)
+
+    def test_social_art_rejects_private_sources_and_output_links(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            site = Path(tmp)
+            (site/"tools/fonts").mkdir(parents=True)
+            (site/"assets").mkdir()
+            source = site/"content/publications/message-003"
+            source.mkdir(parents=True)
+            private = site/".news-private"
+            private.mkdir()
+            for name in ("social-art.py", "artwork-records.mjs", "publications.mjs"):
+                shutil.copy2(ROOT/"tools"/name, site/"tools"/name)
+            for name in ("DejaVuSerif.ttf", "DejaVuSans.ttf"):
+                shutil.copy2(ROOT/"tools/fonts"/name, site/"tools/fonts"/name)
+            shutil.copy2(ROOT/"assets/ministry-logo.webp", site/"assets/ministry-logo.webp")
+            (site/"package.json").write_text('{"type":"module"}')
+            (source/"written.html").write_text("<p>Approved fixture text.</p>")
+            (private/"secret.webp").write_bytes((site/"assets/ministry-logo.webp").read_bytes())
+            metadata = {"id":"message-003", "number":"MESSAGE 003", "kind":"sermon", "title":"Fixture", "summary":"Fixture summary", "url":"publications/message-003/", "writtenMessage":"content/publications/message-003/written.html", "status":"published", "approved":True}
+            def run(record=metadata):
+                (source/"publication.json").write_text(json.dumps(record))
+                return subprocess.run(["python3", "tools/social-art.py", "message-003"], cwd=site, capture_output=True, text=True)
+            self.assertEqual(run().returncode, 0)
+            for changed in (
+                dict(metadata, approved=False),
+                dict(metadata, id="message-004"),
+                dict(metadata, artwork={"path":".news-private/secret.webp","alt":"secret","width":900,"height":900}),
+                dict(metadata, artwork={"path":"assets/private.webp","alt":"secret","width":900,"height":900}),
+                dict(metadata, scriptureQuote={"text":"Unverified quote","reference":"John 3:16","approved":True}, primaryScripture="John 3:16"),
+                dict(metadata, scriptureQuote={"text":"Approved fixture text.","reference":"John 3:16","approved":False}, primaryScripture="John 3:16"),
+                dict(metadata, writtenMessage=".news-private/secret.html"),
+            ):
+                if changed.get("artwork", {}).get("path") == "assets/private.webp":
+                    (site/"assets/private.webp").symlink_to(private/"secret.webp")
+                result = run(changed)
+                self.assertNotEqual(result.returncode, 0, changed)
+            (site/"assets/private.webp").unlink()
+            outside = Path(tmp)/"outside.webp"
+            outside.write_bytes((site/"assets/ministry-logo.webp").read_bytes())
+            (site/"assets/private.webp").symlink_to(outside)
+            self.assertNotEqual(run(dict(metadata, artwork={"path":"assets/private.webp","alt":"outside","width":900,"height":900})).returncode, 0)
+            (site/"assets/private.webp").unlink()
+            output = site/"social-art/message-003/landscape.png"
+            output.unlink()
+            output.symlink_to(private/"secret.webp")
+            result = run()
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("destination", result.stderr)
+            invalid_id = subprocess.run(["python3", "tools/social-art.py", "../message-003"], cwd=site, capture_output=True, text=True)
+            self.assertNotEqual(invalid_id.returncode, 0)
+
     def test_share_urls_target_permanent_edition(self):
         for p in PUBLICATIONS:
             links = head(ROOT/p["url"]/"index.html").links
@@ -106,17 +194,23 @@ class DistributionTests(unittest.TestCase):
             self.assertEqual(page.meta["og:image:width"], "1200")
             self.assertEqual(page.meta["og:image:height"], "630")
 
-    @unittest.skipUnless(importlib.util.find_spec("PIL"), "Pillow is needed to render optional artwork")
     def test_disposable_social_art_generator_is_deterministic(self):
         with tempfile.TemporaryDirectory() as tmp:
             site = Path(tmp)
             (site/"tools").mkdir()
+            (site/"tools/fonts").mkdir()
             (site/"assets").mkdir()
             source = site/"content/publications/message-003"
             source.mkdir(parents=True)
             shutil.copy2(ROOT/"tools/social-art.py", site/"tools/social-art.py")
+            for name in ("artwork-records.mjs", "publications.mjs"):
+                shutil.copy2(ROOT/"tools"/name, site/"tools"/name)
+            for name in ("DejaVuSerif.ttf", "DejaVuSans.ttf"):
+                shutil.copy2(ROOT/"tools/fonts"/name, site/"tools/fonts"/name)
+            (site/"package.json").write_text('{"type":"module"}')
             shutil.copy2(ROOT/"assets/ministry-logo.webp", site/"assets/ministry-logo.webp")
-            source.joinpath("publication.json").write_text(json.dumps({"id":"message-003", "number":"MESSAGE 003", "title":"Fixture artwork", "status":"published", "approved":True}))
+            (source/"written.html").write_text("<p>Fixture text.</p>")
+            source.joinpath("publication.json").write_text(json.dumps({"id":"message-003", "number":"MESSAGE 003", "kind":"sermon", "title":"Fixture artwork", "summary":"Fixture summary", "url":"publications/message-003/", "writtenMessage":"content/publications/message-003/written.html", "status":"published", "approved":True}))
             command = ["python3", "tools/social-art.py"]
             first = subprocess.run(command, cwd=site, capture_output=True, text=True)
             self.assertEqual(first.returncode, 0, first.stderr)
@@ -126,6 +220,14 @@ class DistributionTests(unittest.TestCase):
             second = subprocess.run(command, cwd=site, capture_output=True, text=True)
             self.assertEqual(second.returncode, 0, second.stderr)
             self.assertEqual(digests, [hashlib.sha256(path.read_bytes()).hexdigest() for path in paths])
+            check = subprocess.run([*command, "--check"], cwd=site, capture_output=True, text=True)
+            self.assertEqual(check.returncode, 0, check.stderr)
+            metadata = json.loads(source.joinpath("publication.json").read_text())
+            metadata["title"] = "Changed approved title"
+            source.joinpath("publication.json").write_text(json.dumps(metadata))
+            stale = subprocess.run([*command, "--check"], cwd=site, capture_output=True, text=True)
+            self.assertNotEqual(stale.returncode, 0)
+            self.assertIn("Stale or missing approved artwork", stale.stderr)
 
     def test_distribution_packages_are_private_drafts(self):
         result = cli("package")
@@ -146,10 +248,9 @@ class DistributionTests(unittest.TestCase):
             self.assertTrue((ROOT/"feeds/podcast.xml").exists())
         else:
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn("short excerpts", result.stderr)
+            self.assertIn("lack confirmed complete sermon classification", result.stderr)
             self.assertFalse((ROOT/"feeds/podcast.xml").exists())
 
-    @unittest.skipUnless(shutil.which("ffprobe") and shutil.which("ffmpeg"), "ffmpeg and ffprobe are needed to verify test media")
     def test_disposable_complete_podcast_episode(self):
         with tempfile.TemporaryDirectory() as tmp:
             site = Path(tmp)
@@ -170,7 +271,7 @@ class DistributionTests(unittest.TestCase):
                 audio.setnchannels(1); audio.setsampwidth(2); audio.setframerate(8000); audio.writeframes(b"\x00\x00"*8000)
             subprocess.run(["ffmpeg", "-v", "error", "-i", str(site/"assets/episode.wav"), "-codec:a", "libmp3lame", str(site/"assets/episode.mp3")], check=True)
             (site/"content/podcast.json").write_text(json.dumps({"title":"Fixture podcast", "description":"Approved fixture only", "language":"en", "category":"Religion & Spirituality", "approved":True, "artwork":{"path":"assets/art.png","width":1400,"height":1400,"approved":True}, "explicit":False}))
-            episode = {"id":"message-003", "url":"publications/message-003/", "title":"Fixture episode", "episodeDescription":"Fixture description", "podcastEpisode":True, "completeSermon":True, "publishedAt":"2025-01-02", "publishedAtInstant":"2025-01-02T12:00:00Z", "explicit":False, "audio":["assets/episode.mp3"], "audioDuration":"00:00:01"}
+            episode = {"id":"message-003", "url":"publications/message-003/", "title":"Fixture episode", "episodeDescription":"Fixture description", "podcastEpisode":True, "completeSermon":True, "recordingClassification":"complete_sermon", "publishedAt":"2025-01-02", "publishedAtInstant":"2025-01-02T12:00:00Z", "explicit":False, "audio":["assets/episode.mp3"], "audioDuration":"00:00:01"}
             script = "import {generatePodcast,podcastIssues} from './tools/distribution.mjs'; const p=JSON.parse(process.argv[1]); const issues=podcastIssues([p]).issues; if(issues.length || !generatePodcast([p])) {console.error(issues);process.exit(1)}"
             result = subprocess.run(["node", "--input-type=module", "-e", script, json.dumps(episode)], cwd=site, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -182,6 +283,24 @@ class DistributionTests(unittest.TestCase):
             episode["audioDuration"] = "00:00:20"
             result = subprocess.run(["node", "--input-type=module", "-e", script, json.dumps(episode)], cwd=site, capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)
+            episode["audioDuration"] = "00:00:01"
+            episode["recordingClassification"] = "unknown"
+            result = subprocess.run(["node", "--input-type=module", "-e", script, json.dumps(episode)], cwd=site, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("confirm the recording", result.stderr)
+            episode["recordingClassification"] = "complete_sermon"
+            private = site/".news-private"
+            private.mkdir()
+            shutil.copy2(site/"assets/art.png", private/"secret.png")
+            (site/"assets/art.png").unlink()
+            for target in (private/"secret.png", Path(tmp)/"outside.png"):
+                if target.name == "outside.png":
+                    shutil.copy2(private/"secret.png", target)
+                (site/"assets/art.png").symlink_to(target)
+                result = subprocess.run(["node", "--input-type=module", "-e", script, json.dumps(episode)], cwd=site, capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("authorized public asset", result.stderr)
+                (site/"assets/art.png").unlink()
 
     def test_analytics_and_verification_are_disabled(self):
         config = json.loads((ROOT/"content/analytics.json").read_text())

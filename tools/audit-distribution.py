@@ -1,5 +1,6 @@
 """Local, dependency-free distribution validation for generated public output."""
 import json
+import subprocess
 import sys
 import urllib.request
 from html.parser import HTMLParser
@@ -113,6 +114,7 @@ def feeds():
         check(rss.tag == "rss" and rss.attrib.get("version") == "2.0", f"{name}: invalid RSS root")
         check(atom.tag == "{http://www.w3.org/2005/Atom}feed", f"{name}: invalid Atom root")
         check(atom.find("{*}updated") is not None, f"{name}: Atom feed update missing")
+        check(atom.findtext("{*}author/{*}name") == "Nazarite Early World Synagogue (NEWS)", f"{name}: approved Atom feed author missing")
         rss_urls = {n.text for n in rss.findall("./channel/item/guid")}
         atom_urls = {n.text for n in atom.findall("{*}entry/{*}id")}
         check(all(url.startswith(BASE+"publications/") for url in rss_urls | atom_urls), f"{name}: nonpublication URL")
@@ -135,6 +137,8 @@ def social():
             check(path.is_file(), f"{p['id']}: missing {kind} artwork")
             data = path.read_bytes()[:24]
             check(data[:8] == b"\x89PNG\r\n\x1a\n" and int.from_bytes(data[16:20], 'big') == width and int.from_bytes(data[20:24], 'big') == height, f"{p['id']}: incorrect {kind} artwork dimensions")
+    result = subprocess.run([sys.executable, str(ROOT/"tools/social-art.py"), "--check"], cwd=ROOT, capture_output=True, text=True)
+    check(result.returncode == 0, f"Approved social artwork is stale or unsafe: {result.stderr.strip()}")
     print(f"Sharing and {len(RECORDS)*len(sizes)} artwork files valid.")
 
 

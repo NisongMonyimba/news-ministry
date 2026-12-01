@@ -15,6 +15,7 @@
   "artwork": {"path": "assets/ministry-logo.webp", "alt": "NEWS crest and ancient Bible", "width": 900, "height": 900},
   "writtenMessage": "content/publications/message-001/written.html",
   "audio": ["assets/original-message.mp3"],
+  "recordingClassification": "excerpt",
   "sourceNote": "Original recorded sample. The approved written reflection is expanded from the spoken material.",
   "related": ["message-002"],
   "legacyUrl": "#message"

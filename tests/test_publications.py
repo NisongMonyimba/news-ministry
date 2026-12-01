@@ -259,6 +259,8 @@ class PublicationTests(unittest.TestCase):
                 (dict(published, pdf="content/publications/message-003/written.html"), "unsupported file type"),
                 (dict(published, writtenMessage="../outside.html"), "Unsafe path"),
                 (dict(published, primaryScripture="Galatians nope"), "invalid Scripture"),
+                (dict(published, recordingClassification="assumed_excerpt"), "invalid recording classification"),
+                (dict(published, recordingClassification="unknown", completeSermon=True), "conflicts with recording classification"),
                 (dict(published, status="released"), "invalid status"),
                 (dict(published, status="draft"), "unpublished record"),
             ]:

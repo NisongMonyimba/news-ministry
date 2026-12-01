@@ -16,6 +16,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Install pinned artwork dependencies and media tools
+        run: |
+          python3 -m pip install -r tools/artwork-requirements.txt
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffprobe -version
+          ffmpeg -version
+      - name: Verify committed artwork against approved metadata
+        run: python3 tools/social-art.py --check
       - name: Build publications, collections, feeds and sitemap
         run: npm run build
       - name: Validate committed generated files and private file exclusions

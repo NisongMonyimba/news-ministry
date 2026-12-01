@@ -17,6 +17,7 @@
   "artwork": {"path": "assets/gospel-study-cover.webp", "alt": "NEWS Bible study publication cover", "width": 1034, "height": 1462},
   "essay": "content/publications/message-002/essay.html",
   "audio": ["assets/gospel-sermon.ogg", "assets/gospel-sermon.mp3"],
+  "recordingClassification": "unknown",
   "pdf": "assets/gospel-study.pdf",
   "infographic": "assets/gospel-infographic.webp",
   "sourceNote": "Original sermon audio and an approved expanded Bible study. The study is not a verbatim transcript.",

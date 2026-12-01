@@ -126,6 +126,8 @@ export function validate(records, { publicBuild = false } = {}) {
     if (p.videoDuration && !/^P(?:T(?=\d)(?:(?:\d+H)?(?:\d+M)?(?:\d+S)?))$/.test(p.videoDuration)) throw new Error(`${id}: invalid ISO 8601 video duration`);
     if (p.audioDuration && !/^\d{1,3}:\d{2}:\d{2}$/.test(p.audioDuration)) throw new Error(`${id}: invalid audio duration`);
     if (p.explicit !== undefined && typeof p.explicit !== 'boolean') throw new Error(`${id}: explicit classification must be boolean`);
+    if (p.recordingClassification !== undefined && !['excerpt', 'complete_sermon', 'unknown'].includes(p.recordingClassification)) throw new Error(`${id}: invalid recording classification`);
+    if (p.completeSermon !== undefined && (typeof p.completeSermon !== 'boolean' || (p.completeSermon && p.recordingClassification !== 'complete_sermon') || (!p.completeSermon && p.recordingClassification === 'complete_sermon'))) throw new Error(`${id}: completeSermon conflicts with recording classification`);
     for (const field of ['recordedAt', 'publishedAt', 'videoPublishedAt']) if (p[field] !== undefined && (!/^\d{4}-\d{2}-\d{2}$/.test(p[field]) || Number.isNaN(Date.parse(p[field])) || new Date(p[field]).toISOString().slice(0, 10) !== p[field])) throw new Error(`${id}: invalid ${field}`);
     if (p.publishedAtInstant !== undefined && (!p.publishedAt || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(p.publishedAtInstant) || Number.isNaN(Date.parse(p.publishedAtInstant)) || p.publishedAtInstant.slice(0, 10) !== p.publishedAt)) throw new Error(`${id}: invalid publishedAtInstant`);
     if (/—|&mdash;|&#(?:8212|x2014);/i.test(JSON.stringify(p))) throw new Error(`${id}: em dash in metadata`);
