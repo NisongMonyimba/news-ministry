@@ -150,6 +150,7 @@ class PublicationTests(unittest.TestCase):
             (site / "tools").mkdir()
             for name in ("build.mjs", "publications.mjs", "publish.mjs", "preview-server.mjs", "distribution.mjs", "scripture.mjs", "research.mjs"):
                 shutil.copy2(ROOT / "tools" / name, site / "tools" / name)
+            shutil.copy2(ROOT / "scripture-core.mjs", site / "scripture-core.mjs")
             (site / "content").mkdir()
             shutil.copy2(ROOT / "content/analytics.json", site / "content/analytics.json")
             shutil.copy2(ROOT / "content/feed-config.json", site / "content/feed-config.json")

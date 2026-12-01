@@ -99,7 +99,7 @@
   Promise.all([fetch('../content/search-index.json').then(response => {
     if (!response.ok) throw new Error('Search index unavailable');
     return response.json();
-  }), import('./library-filter.mjs'),fetch('../content/biblical-books.json').then(response => response.json())]).then(([records, { matches, configureBooks }, registry]) => {
+  }), import('./library-filter.mjs'),fetch('../content/biblical-books.json').then(response => response.json())]).then(([records, { matches, configureBooks, parseQuery }, registry]) => {
     configureBooks(registry.books);
     options('type', records.map(p => p.kind));
     options('book', records.flatMap(p => p.books));
@@ -119,7 +119,8 @@
         if (card) card.hidden = !match;
         if (match) found++;
       });
-      count.textContent = `${found} ${found === 1 ? 'resource' : 'resources'} found`;
+      const reference = parseQuery(selected.q);
+      count.textContent = reference?.error ? `Invalid Scripture reference: ${reference.error}` : `${found} ${found === 1 ? 'resource' : 'resources'} found`;
       empty.hidden = found > 0;
       const query = new URLSearchParams(Object.entries(selected).filter(([name,value]) => name !== 'media' && value));
       selected.media.forEach(value => query.append('media', value));

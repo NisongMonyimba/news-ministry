@@ -2,18 +2,19 @@ name: Site quality
 
 on:
   push:
-    branches: [main, feature/digital-distribution-v1]
+    branches: [main, 'feature/**']
   pull_request:
 
 jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: '24'
-      - uses: actions/setup-python@v5
+          package-manager-cache: false
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
       - name: Install pinned artwork dependencies and media tools
@@ -31,5 +32,9 @@ jobs:
         run: python3 tools/verify-generated.py
       - name: Run site tests
         run: npm test
+      - name: Validate research readiness
+        run: npm run publish -- research-readiness
       - name: Validate distribution readiness
         run: npm run publish -- distribution-readiness
+      - name: Verify committed research artifacts
+        run: npm run publish -- research-artifacts-verify

@@ -14,7 +14,7 @@ const locks = {
 };
 export const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 const inside = (parent, child) => child === parent || child.startsWith(parent + sep);
-const forbidden = /(?:^|[\s"'(/])(?:\.news-private|\.git|preview|content\/drafts)(?:[\/\s"')?#]|$)/i;
+const forbidden = /(?:^|[\s"'(/])(?:\.news-private|\.git|\.aws|\.env|preview|content\/drafts)(?:[\/\s"')?#]|$)/i;
 const validPartialDate = value => {
   if (!/^\d{4}(?:-\d{2}(?:-\d{2})?)?$/.test(value)) return false;
   const [year,month='01',day='01'] = value.split('-');
@@ -98,7 +98,9 @@ export function loadPublications({ includePrivate = false } = {}) {
 }
 export function validate(records, { publicBuild = false } = {}) {
   validateRegistry();
-  const translationRegistry = JSON.parse(readFileSync(resolve(root, 'content/translations.json'), 'utf8'));
+  const translationsPath = resolve(root, 'content/translations.json');
+  if (realpathSync(translationsPath) !== translationsPath) throw new Error('Translation registry must not be a symbolic link');
+  const translationRegistry = JSON.parse(readFileSync(translationsPath, 'utf8'));
   if (!Array.isArray(translationRegistry.translations)) throw new Error('Invalid translation registry');
   const ids = new Set(), urls = new Set(), numbers = new Set();
   for (const p of records) {
@@ -125,6 +127,7 @@ export function validate(records, { publicBuild = false } = {}) {
       const guide = p.studyGuide;
       const fields = ['objectives','openingQuestions','biblicalContext','observations','interpretiveDiscussion','supportingScripture','reflectionQuestions','practicalApplication','prayerPoints','additionalReading'];
       if (!guide || typeof guide !== 'object' || Array.isArray(guide) || guide.approved !== true || typeof guide.title !== 'string' || !guide.title.trim() || !p.primaryScripture) throw new Error(`${id}: study guide requires approval, title and primary Scripture`);
+      if (Object.keys(guide).some(key => !['approved','title',...fields].includes(key))) throw new Error(`${id}: unauthorized study guide field`);
       for (const field of fields) if (guide[field] !== undefined && (!Array.isArray(guide[field]) || guide[field].some(v => typeof v !== 'string' || !v.trim()))) throw new Error(`${id}: invalid study guide ${field}`);
       for (const value of guide.supportingScripture || []) try { parseReferences(value); } catch (error) { throw new Error(`${id}: invalid study guide Scripture: ${error.message}`); }
     }
@@ -132,18 +135,21 @@ export function validate(records, { publicBuild = false } = {}) {
       if (!Array.isArray(p.researchReferences)) throw new Error(`${id}: invalid researchReferences`);
       for (const citation of p.researchReferences) {
         if (!citation || !['biblical','book','article','historical-document','commentary','lexicon','dictionary','external-resource'].includes(citation.type) || citation.approved !== true || typeof citation.title !== 'string' || !citation.title.trim()) throw new Error(`${id}: invalid approved research citation`);
+        if (Object.keys(citation).some(key => !['type','approved','title','reference','author','date','publisher','doi','isbn','url','accessed','editorialNote'].includes(key))) throw new Error(`${id}: unauthorized research citation field`);
+        for (const key of ['reference','author','date','publisher','doi','isbn','url','accessed','editorialNote']) if (citation[key] !== undefined && (typeof citation[key] !== 'string' || !citation[key].trim())) throw new Error(`${id}: invalid research citation ${key}`);
+        if (citation.type !== 'biblical' && citation.reference !== undefined) throw new Error(`${id}: nonbiblical citation cannot declare Scripture`);
         if (citation.type === 'biblical') { if (!citation.reference) throw new Error(`${id}: biblical citation needs reference`); try { parseReferences(citation.reference); } catch (error) { throw new Error(`${id}: ${error.message}`); } }
         if (citation.url && !/^https:\/\/[^\s<>"']+$/.test(citation.url)) throw new Error(`${id}: invalid research citation URL`);
         if (citation.doi && !/^10\.\d{4,9}\/[-._;()/:A-Z0-9]+$/i.test(citation.doi)) throw new Error(`${id}: invalid DOI`);
         if (citation.isbn && !/^(?:97[89])?\d{9}[\dX]$/.test(citation.isbn.replaceAll('-', ''))) throw new Error(`${id}: invalid ISBN`);
         if (citation.date && !validPartialDate(citation.date)) throw new Error(`${id}: invalid citation date`);
         if (citation.accessed && (citation.accessed.length !== 10 || !validPartialDate(citation.accessed))) throw new Error(`${id}: invalid access date`);
-        for (const value of Object.values(citation)) if (typeof value === 'string' && /<|>|javascript:|(?:^|\/)\.news-private/i.test(value)) throw new Error(`${id}: unsafe research citation`);
+        for (const value of Object.values(citation)) if (typeof value === 'string' && /<|>|javascript:|(?:^|[\\/])(?:\.news-private|\.git|\.aws|\.env|content\/drafts|preview)(?:[\\/]|$)/i.test(value)) throw new Error(`${id}: unsafe research citation`);
       }
     }
     if (p.sourceCitations !== undefined) {
       if (!Array.isArray(p.sourceCitations)) throw new Error(`${id}: invalid source citations`);
-      for (const citation of p.sourceCitations) if (!citation || !['writtenMessage','essay','lyrics','transcription'].includes(citation.sourceField) || !p[citation.sourceField] || !Number.isInteger(citation.referenceIndex) || citation.referenceIndex < 0 || citation.referenceIndex >= (p.researchReferences || []).length || typeof citation.locator !== 'string' || !citation.locator.trim() || /<|>|javascript:/i.test(citation.locator)) throw new Error(`${id}: invalid source citation`);
+      for (const citation of p.sourceCitations) if (!citation || Object.keys(citation).some(key => !['sourceField','referenceIndex','locator'].includes(key)) || !['writtenMessage','essay','lyrics','transcription'].includes(citation.sourceField) || !p[citation.sourceField] || !Number.isInteger(citation.referenceIndex) || citation.referenceIndex < 0 || citation.referenceIndex >= (p.researchReferences || []).length || typeof citation.locator !== 'string' || !citation.locator.trim() || /<|>|javascript:|(?:^|[\\/])(?:\.news-private|\.git|content\/drafts)/i.test(citation.locator)) throw new Error(`${id}: invalid source citation`);
     }
     if (p.scriptureQuote) {
       const q = p.scriptureQuote;

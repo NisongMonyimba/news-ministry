@@ -94,6 +94,7 @@ class DistributionTests(unittest.TestCase):
             (site/"assets").mkdir()
             for name in ("distribution.mjs", "publications.mjs", "scripture.mjs"):
                 shutil.copy2(ROOT/"tools"/name, site/"tools"/name)
+            shutil.copy2(ROOT/"scripture-core.mjs", site/"scripture-core.mjs")
             shutil.copy2(ROOT/"content/biblical-books.json", site/"content/biblical-books.json")
             shutil.copy2(ROOT/"content/translations.json", site/"content/translations.json")
             shutil.copy2(ROOT/"content/feed-config.json", site/"content/feed-config.json")
@@ -138,6 +139,7 @@ class DistributionTests(unittest.TestCase):
             private.mkdir()
             for name in ("social-art.py", "artwork-records.mjs", "publications.mjs", "scripture.mjs"):
                 shutil.copy2(ROOT/"tools"/name, site/"tools"/name)
+            shutil.copy2(ROOT/"scripture-core.mjs", site/"scripture-core.mjs")
             shutil.copy2(ROOT/"content/biblical-books.json", site/"content/biblical-books.json")
             (site/"content").mkdir(exist_ok=True)
             shutil.copy2(ROOT/"content/translations.json", site/"content/translations.json")
@@ -210,6 +212,7 @@ class DistributionTests(unittest.TestCase):
             shutil.copy2(ROOT/"tools/social-art.py", site/"tools/social-art.py")
             for name in ("artwork-records.mjs", "publications.mjs", "scripture.mjs"):
                 shutil.copy2(ROOT/"tools"/name, site/"tools"/name)
+            shutil.copy2(ROOT/"scripture-core.mjs", site/"scripture-core.mjs")
             shutil.copy2(ROOT/"content/biblical-books.json", site/"content/biblical-books.json")
             (site/"content").mkdir(exist_ok=True)
             shutil.copy2(ROOT/"content/translations.json", site/"content/translations.json")
@@ -268,6 +271,7 @@ class DistributionTests(unittest.TestCase):
             (site/"feeds").mkdir()
             for name in ("publications.mjs", "distribution.mjs", "scripture.mjs"):
                 shutil.copy2(ROOT/"tools"/name, site/"tools"/name)
+            shutil.copy2(ROOT/"scripture-core.mjs", site/"scripture-core.mjs")
             shutil.copy2(ROOT/"content/biblical-books.json", site/"content/biblical-books.json")
             shutil.copy2(ROOT/"content/translations.json", site/"content/translations.json")
             (site/"package.json").write_text('{"type":"module"}')

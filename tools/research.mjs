@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, mkdirSync, existsSync, unlinkSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, unlinkSync, realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { root, escape as e } from './publications.mjs';
 import { books, registry, parseReferences, extractReferences, overlaps } from './scripture.mjs';
@@ -15,17 +15,20 @@ export function researchData(publications) {
     if (p.primaryScripture) add(p.primaryScripture,'primary','primaryScripture');
     for (const [field,relationship] of [['additionalScriptures','additional'],['supportingScriptures','supporting'],['discussedScriptures','discussed']]) for (const ref of p[field] || []) add(ref,relationship,field);
     if (p.scriptureQuote) add(p.scriptureQuote.reference,'quoted','scriptureQuote');
+    for (const ref of p.studyGuide?.supportingScripture || []) add(ref,'study-guide-supporting','studyGuide.supportingScripture');
+    for (const [index,citation] of (p.researchReferences || []).entries()) if (citation.type === 'biblical') add(citation.reference,'research-citation',`researchReferences[${index}]`);
     for (const field of sections) if (p[field]) references.push(...extractReferences(read(p[field]),p[field]).map(({book, ...r}) => r));
     return {id:p.id,url:p.url,title:p.title,kind:p.kind,topics:p.topics || [],categories:p.categories || [],formats:{audio:Boolean(p.audio?.length || p.worshipAudio?.length),pdf:Boolean(p.pdf),video:Boolean(p.youtube),study:Boolean(p.essay || p.studyGuide)},references};
   });
   return {convention:registry.convention,publications:entries};
 }
 export function topicsFor(publications) {
+  if (realpathSync(resolve(root,'content/topics.json')) !== resolve(root,'content/topics.json')) throw new Error('Topic registry must not be a symbolic link');
   const registry = JSON.parse(read('content/topics.json'));
-  if (!Array.isArray(registry.topics)) throw new Error('Invalid topic registry');
+  if (!registry || Object.keys(registry).some(key => key !== 'topics') || !Array.isArray(registry.topics)) throw new Error('Invalid topic registry');
   const ids = new Set(), names = new Set();
   for (const topic of registry.topics) {
-    if (!/^[a-z0-9-]+$/.test(topic.id) || !topic.name || topic.approved !== true || ids.has(topic.id) || names.has(topic.name) || topic.description && typeof topic.description !== 'string' || !Array.isArray(topic.parents) || topic.scriptures && !Array.isArray(topic.scriptures) || topic.relatedPublications && !Array.isArray(topic.relatedPublications)) throw new Error(`Invalid topic: ${topic.id}`);
+    if (!topic || typeof topic !== 'object' || Array.isArray(topic) || Object.keys(topic).some(key => !['id','name','approved','description','parents','scriptures','relatedPublications'].includes(key)) || typeof topic.id !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(topic.id) || typeof topic.name !== 'string' || !topic.name.trim() || /[<>]|javascript:|(?:^|[\\/])(?:\.news-private|\.git|\.aws|\.env|content\/drafts|preview)(?:[\\/]|$)/i.test(topic.name) || topic.approved !== true || ids.has(topic.id) || names.has(topic.name) || topic.description !== undefined && (typeof topic.description !== 'string' || !topic.description.trim() || /[<>]|javascript:|(?:^|[\\/])(?:\.news-private|\.git|\.aws|\.env|content\/drafts|preview)(?:[\\/]|$)/i.test(topic.description)) || !Array.isArray(topic.parents) || topic.parents.some(x => typeof x !== 'string') || topic.scriptures !== undefined && (!Array.isArray(topic.scriptures) || topic.scriptures.some(x => typeof x !== 'string')) || topic.relatedPublications !== undefined && (!Array.isArray(topic.relatedPublications) || topic.relatedPublications.some(x => typeof x !== 'string'))) throw new Error(`Invalid topic: ${topic?.id}`);
     ids.add(topic.id); names.add(topic.name);
   }
   for (const topic of registry.topics) for (const parent of topic.parents) if (!ids.has(parent) || parent === topic.id) throw new Error(`Invalid topic parent: ${parent}`);
@@ -37,7 +40,7 @@ export function topicsFor(publications) {
     for (const id of topic.relatedPublications || []) if (!publications.some(p => p.id === id)) throw new Error(`${topic.id}: unknown related publication ${id}`);
   }
   for (const p of publications) for (const name of p.topics || []) if (!names.has(name)) throw new Error(`${p.id}: unregistered topic ${name}`);
-  return registry.topics.map(t => ({...t,publications:publications.filter(p => p.topics?.includes(t.name) || t.relatedPublications?.includes(p.id)).map(p => p.id)}));
+  return registry.topics.map(t => ({id:t.id,name:t.name,approved:true,parents:[...t.parents],...(t.description === undefined ? {} : {description:t.description}),...(t.scriptures === undefined ? {} : {scriptures:[...t.scriptures]}),...(t.relatedPublications === undefined ? {} : {relatedPublications:[...t.relatedPublications]}),publications:publications.filter(p => p.topics?.includes(t.name) || t.relatedPublications?.includes(p.id)).map(p => p.id)}));
 }
 export function relatedFor(publications,index) {
   const entries = new Map(index.publications.map(x => [x.id,x]));
