@@ -2,7 +2,7 @@ name: Site quality
 
 on:
   push:
-    branches: [main, feature/premium-website-library-v1]
+    branches: [main, feature/digital-distribution-v1]
   pull_request:
 
 jobs:
@@ -16,9 +16,20 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Build publications, collections, search index and sitemap
+      - name: Install pinned artwork dependencies and media tools
+        run: |
+          python3 -m pip install -r tools/artwork-requirements.txt
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffprobe -version
+          ffmpeg -version
+      - name: Verify committed artwork against approved metadata
+        run: python3 tools/social-art.py --check
+      - name: Build publications, collections, feeds and sitemap
         run: npm run build
       - name: Validate committed generated files and private file exclusions
         run: python3 tools/verify-generated.py
       - name: Run site tests
         run: npm test
+      - name: Validate distribution readiness
+        run: npm run publish -- distribution-readiness

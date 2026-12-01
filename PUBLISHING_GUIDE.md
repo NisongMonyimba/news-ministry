@@ -1,5 +1,7 @@
 # NEWS publishing guide
 
+For distribution checks, feeds, social artwork and private caption packages, see [DISTRIBUTION_GUIDE.md](DISTRIBUTION_GUIDE.md). New approved publications should run `npm run publish -- artwork` before `npm run build` so their Open Graph image can use the generated landscape PNG. The artwork command needs Pillow locally; the website and build do not.
+
 This repository publishes static pages on GitHub Pages. Local commands never push or deploy. Ministry reviewers approve each source and a pull request before new material appears online.
 
 ## Publication files and fields
@@ -8,7 +10,7 @@ Each public publication has `content/publications/<id>/publication.json` and opt
 
 Required fields: `id`, `number`, `kind`, `title`, `summary`, `status`, `approved`, and `url`. A published entry also needs approved `writtenMessage`, `essay`, `lyrics`, or `transcription`. IDs and URLs are permanent. Use `message-003`, `song-002`, `study-001`, or `video-001` and a matching `MESSAGE 003` style number.
 
-Optional fields: `subtitle`, `speaker`, `recordedAt`, `publishedAt`, `primaryScripture`, `additionalScriptures`, `categories`, `topics`, `artwork`, `audio`, `transcription`, `writtenMessage`, `essay`, `pdf`, `infographic`, `thumbnail`, `youtube`, `lyrics`, `worshipAudio`, `reflectionQuestions`, `related`, `sourceNote`, `label`, `action`, and `legacyUrl`. Dates use `YYYY-MM-DD` only when known. Scripture references use a form such as `Galatians 1:11-12`. Omit unknown fields. Optional sections appear only when supplied resources exist.
+Optional fields: `subtitle`, `speaker`, `recordedAt`, `publishedAt`, `primaryScripture`, `additionalScriptures`, `categories`, `topics`, `artwork`, `audio`, `recordingClassification`, `transcription`, `writtenMessage`, `essay`, `pdf`, `infographic`, `thumbnail`, `youtube`, `lyrics`, `worshipAudio`, `reflectionQuestions`, `related`, `sourceNote`, `label`, `action`, and `legacyUrl`. Use `excerpt`, `complete_sermon`, or `unknown` for recording classification only when supported by review. Dates use `YYYY-MM-DD` only when known. Scripture references use a form such as `Galatians 1:11-12`. Omit unknown fields. Optional sections appear only when supplied resources exist.
 
 Example format, not a NEWS sermon:
 

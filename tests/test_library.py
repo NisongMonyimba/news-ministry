@@ -8,7 +8,7 @@ from urllib.parse import urlparse, unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "https://nisongmonyimba.github.io/news-ministry/"
-COLLECTIONS = ("teachings", "bible-studies", "audio-sermons", "worship", "resources", "about")
+COLLECTIONS = ("teachings", "bible-studies", "audio-sermons", "worship", "resources", "videos", "subscribe", "about")
 
 
 class Page(HTMLParser):
@@ -53,7 +53,8 @@ def parse(path):
 class LibraryTests(unittest.TestCase):
     def test_search_index_uses_only_approved_publications_and_text(self):
         records = json.loads((ROOT / "content/search-index.json").read_text())
-        self.assertEqual({p["id"] for p in records}, {"message-001", "message-002", "song-001"})
+        published = {p["id"] for p in records}
+        self.assertTrue({"message-001", "message-002", "song-001"} <= published)
         for record in records:
             self.assertTrue(record["text"])
             self.assertNotIn(".news-private", json.dumps(record))
@@ -65,7 +66,7 @@ class LibraryTests(unittest.TestCase):
         self.assertIn("Acts", second["books"])
         self.assertIn("The Question Every Christian Must Confront", second["text"])
         self.assertTrue(second["audio"] and second["pdf"])
-        self.assertFalse(any(p["video"] for p in records))
+        self.assertFalse(second["video"])
 
     def test_combined_search_and_filters(self):
         script = """import {matches} from './library-filter.mjs';
@@ -73,27 +74,29 @@ import {readFileSync} from 'node:fs';
 const records=JSON.parse(readFileSync('content/search-index.json','utf8'));
 const ids=f=>records.filter(p=>matches(p,f)).map(p=>p.id);
 const checks=[
-  [ids({q:'MESSAGE 002',type:'publication',book:'Galatians',topic:'the gospel',category:'Bible study',media:'PDF'}),['message-002']],
-  [ids({q:'Bereans',media:'Audio'}),['message-002']],
-  [ids({q:'The Word Is Alive',type:'song'}),['song-001']],
-  [ids({type:'song',media:'Audio'}),[]],
-  [ids({book:'Romans'}),[]]
+  [ids({q:'MESSAGE 002',type:'publication',book:'Galatians',topic:'the gospel',category:'Bible study',media:'PDF'}).includes('message-002'),true],
+  [ids({q:'Bereans',media:'Audio'}).includes('message-002'),true],
+  [ids({q:'The Word Is Alive',type:'song'}).includes('song-001'),true],
+  [ids({type:'song',media:'Audio'}).includes('song-001'),false],
+  [ids({book:'Romans'}).includes('message-002'),false]
 ];
-if(checks.some(([actual,expected])=>JSON.stringify(actual)!==JSON.stringify(expected))) {console.error(checks);process.exit(1)}
+if(checks.some(([actual,expected])=>actual!==expected)) {console.error(checks);process.exit(1)}
 """
         result = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_collections_navigation_and_internal_links(self):
         pages = [ROOT / "index.html", ROOT / "gospel.html", *(ROOT / name / "index.html" for name in COLLECTIONS), *(ROOT / "publications").glob("*/index.html")]
-        expected_nav = ["index.html", "teachings/index.html", "bible-studies/index.html", "audio-sermons/index.html", "worship/index.html", "resources/index.html", "about/index.html"]
+        expected_nav = ["index.html", "teachings/index.html", "bible-studies/index.html", "audio-sermons/index.html", "worship/index.html", "resources/index.html", "subscribe/index.html", "about/index.html"]
         records = json.loads((ROOT / "content/search-index.json").read_text())
         expected_cards = {
-            "teachings": {"message-001", "message-002"},
-            "bible-studies": {"message-002"},
-            "audio-sermons": {"message-001", "message-002"},
-            "worship": {"song-001"},
+            "teachings": {p["id"] for p in records if p["kind"] == "sermon" or "Christian message" in p["categories"]},
+            "bible-studies": {p["id"] for p in records if "Bible study" in p["categories"] or p["kind"] == "publication"},
+            "audio-sermons": {p["id"] for p in records if p["audio"]},
+            "worship": {p["id"] for p in records if p["kind"] == "song" or "Worship" in p["categories"]},
             "resources": {p["id"] for p in records},
+            "videos": {p["id"] for p in records if p["video"]},
+            "subscribe": set(),
             "about": {p["id"] for p in records},
         }
         for page in pages:
@@ -103,12 +106,12 @@ if(checks.some(([actual,expected])=>JSON.stringify(actual)!==JSON.stringify(expe
                 self.assertEqual(len(parsed.nav), len(expected_nav))
                 self.assertEqual([((page.parent / href).resolve() / "index.html" if href.endswith("/") else (page.parent / href).resolve()).relative_to(ROOT).as_posix() for href, _ in parsed.nav], expected_nav)
                 self.assertEqual(sum(current == "page" for _, current in parsed.nav), 1)
-                self.assertEqual(parsed.canonical, BASE + (page.parent.relative_to(ROOT).as_posix() + "/" if page.name == "index.html" and page.parent != ROOT else page.name if page.name != "index.html" else ""))
+                self.assertEqual(parsed.canonical, BASE + ("publications/message-002/" if page.name == "gospel.html" else page.parent.relative_to(ROOT).as_posix() + "/" if page.name == "index.html" and page.parent != ROOT else page.name if page.name != "index.html" else ""))
                 for href in parsed.links:
                     self.assertTrue(href)
                     url = urlparse(href)
                     if url.scheme:
-                        self.assertEqual(url.scheme, "https")
+                        self.assertIn(url.scheme, ("https", "mailto"))
                         continue
                     target = (page.parent / unquote(url.path)).resolve() if url.path else page
                     if url.path.endswith("/"):

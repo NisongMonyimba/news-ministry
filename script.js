@@ -11,8 +11,9 @@
   const toast = document.getElementById('toast'); let timer;
   function announce(msg) { if (!toast) return; clearTimeout(timer);toast.textContent=msg;toast.classList.add('show');timer=setTimeout(()=>toast.classList.remove('show'),3500); }
   document.querySelectorAll('[data-share], #shareButton').forEach(btn => btn.addEventListener('click', async () => {
-    const url = location.href.split('#')[0] + (btn.id === 'shareButton' ? '#message' : '');
-    try { if (navigator.share && /^https?:/.test(location.protocol)) { await navigator.share({title:document.title,url});return; } if(navigator.clipboard && window.isSecureContext){await navigator.clipboard.writeText(url);announce('Link copied');return;} const el=document.createElement('textarea');el.value=url;document.body.appendChild(el);el.select();const ok=document.execCommand('copy');el.remove();announce(ok?'Link copied':'Copy the address from your browser.'); } catch(e){if(e.name!=='AbortError') announce('Copy the address from your browser.');}
+    const url = document.querySelector('link[rel="canonical"]')?.href || location.href.split('#')[0];
+    const action = btn.dataset.share || 'native';
+    try { if (action === 'native' && navigator.share && /^https?:/.test(location.protocol)) { await navigator.share({title:document.title,url});return; } if(navigator.clipboard && window.isSecureContext){await navigator.clipboard.writeText(url);announce('Link copied');return;} const el=document.createElement('textarea');el.value=url;document.body.appendChild(el);el.select();const ok=document.execCommand('copy');el.remove();announce(ok?'Link copied':'Copy the address from your browser.'); } catch(e){if(e.name!=='AbortError') announce('Copy the address from your browser.');}
   }));
   const year = document.getElementById('year');if(year)year.textContent=new Date().getFullYear();
   document.querySelectorAll('audio').forEach(audio => audio.addEventListener('play', () => document.querySelectorAll('audio').forEach(other => {if(other!==audio)other.pause();})));
@@ -85,7 +86,8 @@
   const cards = [...document.querySelectorAll('#resource-results .news-resource-card')];
   const count = document.getElementById('result-count');
   const empty = document.getElementById('no-results');
-  const fields = Object.fromEntries(['q','type','book','topic','category','media'].map(name => [name, form.elements.namedItem(name)]));
+  const fields = Object.fromEntries(['q','type','book','topic','category'].map(name => [name, form.elements.namedItem(name)]));
+  const mediaChecks = [...form.querySelectorAll('input[name="media"]')];
   const options = (name, values) => {
     const select = fields[name];
     [...new Set(values.filter(Boolean))].sort((a,b) => a.localeCompare(b)).forEach(value => {
@@ -101,11 +103,12 @@
     options('book', records.flatMap(p => p.books));
     options('topic', records.flatMap(p => p.topics));
     options('category', records.flatMap(p => p.categories));
-    options('media', ['Audio','PDF','Video'].filter(label => records.some(p => p[label.toLowerCase()])));
+    mediaChecks.forEach(input => { input.disabled = !records.some(p => p[input.value.toLowerCase()]); });
     const params = new URLSearchParams(location.search);
     for (const [name, field] of Object.entries(fields)) if (params.has(name)) field.value = params.get(name);
+    mediaChecks.forEach(input => { input.checked = params.getAll('media').includes(input.value); });
     const update = () => {
-      const selected = Object.fromEntries(Object.entries(fields).map(([name, field]) => [name, field.value]));
+      const selected = {...Object.fromEntries(Object.entries(fields).map(([name, field]) => [name, field.value])), media:mediaChecks.filter(input => input.checked).map(input => input.value)};
       let found = 0;
       records.forEach(record => {
         const match = matches(record, selected);
@@ -115,11 +118,13 @@
       });
       count.textContent = `${found} ${found === 1 ? 'resource' : 'resources'} found`;
       empty.hidden = found > 0;
-      const query = new URLSearchParams(Object.entries(selected).filter(([,value]) => value));
+      const query = new URLSearchParams(Object.entries(selected).filter(([name,value]) => name !== 'media' && value));
+      selected.media.forEach(value => query.append('media', value));
       history.replaceState(null, '', location.pathname + (query.size ? '?' + query : ''));
     };
     form.addEventListener('submit', event => { event.preventDefault(); update(); });
     form.querySelectorAll('select').forEach(select => select.addEventListener('change', update));
+    mediaChecks.forEach(input => input.addEventListener('change', update));
     document.getElementById('clear-filters').addEventListener('click', () => { form.reset(); update(); fields.q.focus(); });
     update();
   }).catch(() => { count.textContent = 'Search is temporarily unavailable. Browse the published resources below.'; });
